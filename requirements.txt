@@ -1,0 +1,12 @@
+# Runtime (Google Colab already has these; ranges match Colab's Python 3.12)
+numpy>=1.26,<3
+scipy>=1.11,<2
+pandas>=2.0,<3
+matplotlib>=3.8,<4
+ipywidgets>=7.7,<9
+
+# Development only (tests and running the notebook locally)
+pytest>=8,<9
+nbclient>=0.10,<1
+nbformat>=5.10,<6
+ipykernel>=6.29,<8
