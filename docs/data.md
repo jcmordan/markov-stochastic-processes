@@ -94,6 +94,11 @@ equal to, the number of employed people in the stock series. Reasons:
 - **Adjustments.** Stocks and flows are seasonally adjusted separately, and BLS updates population
   estimates every January.
 
+**How big is the gap?** We measured it in the snapshot (function `flow_stock_gap` in
+`src/markov_labor/data.py`). The median gap is very small: about −0.02% for E, −0.02% for U and
+−0.23% for N. BLS adjusts the published flows so that they agree closely with the stock levels, but some
+single months have bigger gaps.
+
 This is why we **row-normalize**: we only use the flows to learn the **probabilities** of moving, not
 the number of people. To compare with reality, we start from the real share of people in E, U and N
 (from the stocks) and apply the probabilities.
