@@ -1,0 +1,73 @@
+"""Smoke tests for markov_labor.plots: every chart builds, has content and saves."""
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
+import pytest  # noqa: E402
+
+from markov_labor import exports, markov, plots  # noqa: E402
+
+P = np.array([[0.95, 0.02, 0.03], [0.25, 0.55, 0.20], [0.05, 0.02, 0.93]])
+PI = markov.stationary_by_eigenvector(P)
+RNG = np.random.default_rng(0)
+
+
+def _forecast_table() -> pd.DataFrame:
+    idx = pd.date_range("2020-02-01", periods=5, freq="MS")
+    return pd.DataFrame({"predicted_rate": [0.035, 0.04, 0.045, 0.05, 0.05],
+                         "actual_rate": [0.035, 0.044, 0.148, 0.13, 0.11]}, index=idx)
+
+
+CHARTS = {
+    "pmf": lambda: plots.plot_pmf(PI, "PMF"),
+    "running": lambda: plots.plot_running_average(RNG.random(500), 0.5, "LLN", "mean"),
+    "matrices": lambda: plots.plot_matrices({"A": P, "B": P.T / P.T.sum(1, keepdims=True)}, "P"),
+    "path": lambda: plots.plot_distribution_path(markov.distribution_path(PI, P, 24), PI, "path"),
+    "starts": lambda: plots.plot_convergence_from_starts(
+        {"all E": markov.distribution_path(np.array([1.0, 0, 0]), P, 50),
+         "all U": markov.distribution_path(np.array([0, 1.0, 0]), P, 50)}, PI[1], "conv"),
+    "decay": lambda: plots.plot_distance_decay(
+        markov.distance_to_stationary(np.array([1.0, 0, 0]), P, 50), 0.9, "decay"),
+    "forecast": lambda: plots.plot_forecast_vs_actual(_forecast_table(), "covid"),
+    "monthly": lambda: plots.plot_monthly_probability(
+        pd.date_range("2019-01-01", periods=36, freq="MS"), RNG.random(36) * 0.02,
+        {"normal": (pd.Timestamp("2019-01-01"), pd.Timestamp("2019-12-01")),
+         "covid": (pd.Timestamp("2020-01-01"), pd.Timestamp("2021-12-01"))}, "E->U", "prob"),
+    "periods": lambda: plots.plot_period_comparison(
+        {"normal": PI, "covid": PI, "recovery": PI},
+        {"normal": "Normal", "covid": "COVID", "recovery": "Recovery"}, "pi"),
+    "sensitivity": lambda: plots.plot_sensitivity(
+        markov.sensitivity_table(P, "E", "U", [0.8, 1.0, 1.2]), "sens"),
+    "jensen": lambda: plots.plot_jensen(np.arange(1, 7), np.arange(1, 7) * 900.0,
+                                        np.arange(1, 7) * 1000.0, "jensen"),
+    "durations": lambda: plots.plot_duration_models(
+        np.arange(1, 10), 0.45 * 0.55 ** np.arange(9), np.linspace(0, 9, 50),
+        0.6 * np.exp(-0.6 * np.linspace(0, 9, 50)), RNG.geometric(0.45, 1000), "T"),
+    "cdfs": lambda: plots.plot_cdfs({"step": (np.arange(5), np.linspace(0, 1, 5), "steps-post")},
+                                    "cdf", "x"),
+    "clt": lambda: plots.plot_clt({5: RNG.random(300), 50: RNG.random(300)}, 0.5, "clt"),
+    "mc": lambda: plots.plot_mc_error(pd.DataFrame({"n": [10, 100], "rmse": [0.1, 0.03],
+                                                    "theory_se": [0.1, 0.0316]}), "mc"),
+    "streaks": lambda: plots.plot_streaks([1, 2, 3], [0.55, 0.54, 0.56], 0.55, "streaks"),
+}
+
+
+@pytest.mark.parametrize("name", sorted(CHARTS))
+def test_chart_builds_with_content_and_saves(name: str, tmp_path: Path):
+    fig = CHARTS[name]()
+    try:
+        assert fig.axes, "chart has no axes"
+        assert fig.axes[0].has_data()
+        pdf, png = exports.save_figure(fig, f"chart_{name}", tmp_path)
+        assert pdf.stat().st_size > 0 and png.stat().st_size > 0
+    finally:
+        plt.close(fig)
+
+
+def test_state_and_period_colors_are_distinct():
+    colors = list(plots.STATE_COLORS.values()) + list(plots.PERIOD_COLORS.values())
+    assert len(set(colors)) == len(colors)
