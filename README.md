@@ -175,7 +175,7 @@ Every topic is also tagged as `[Topic N]` in **[docs/glossary.md](docs/glossary.
 |---|---|
 | Data snapshot + `data` module | ✅ Done |
 | `linalg` module (Topics 14–17) | ✅ Done |
-| `markov` module (Topics 18–20) | ✅ Written and tested (not committed yet) |
+| `markov` module (Topics 18–20) | ✅ Done |
 | `random_vars` (Topics 1–10), `simulation` (Topics 11–13), `plots` | ⏳ Next |
 | `demo.ipynb` (Colab, ipywidgets + matplotlib, cover page) | ⏳ Next |
 | Report builder: IEEE paper (LaTeX → PDF) and slides (python-pptx), built from `outputs/` | ⏳ After the demo |
