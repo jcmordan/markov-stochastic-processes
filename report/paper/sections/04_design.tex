@@ -1,0 +1,81 @@
+\section{Experimental Design and Simulation}
+\label{sec:design}
+
+\subsection{Software and reproducibility}
+The project is a Python 3.12 package (\texttt{markov\_labor}) with seven modules: \texttt{data},
+\texttt{linalg}, \texttt{markov}, \texttt{random\_vars}, \texttt{simulation}, \texttt{plots} and
+\texttt{exports}. A Google Colab notebook runs the full analysis in about 15 seconds and saves every figure,
+table and number used in this paper. Functions are pure (they never change their inputs), every probability
+check uses a tolerance, and 137 \texttt{pytest} tests verify the stochastic properties: rows of $P$ add up to
+one, $\pi P=\pi$, both stationary methods agree, manual multiplication equals NumPy, and the same seed gives
+the same simulation. The notebook also runs \RChecksPassed reproducible checks at the end.
+
+\subsection{Randomness}
+All simulations use one PCG64 generator with seed \RSeed \cite{oneill2014}. A person's path is simulated with
+inverse transform sampling on the cumulative rows of $P$ (Topic 13). Simulations are vectorized: all
+people move one month at a time, which keeps every experiment under three seconds.
+
+\subsection{Experiments}
+\begin{itemize}
+\item \textbf{Mean vs.\ expectation (3b):} income of $n=100{,}000$ sampled adults vs.\ $\E[Y]$.
+\item \textbf{Independence (6):} chi-square test on a simulated sample of $n=1{,}000$ transitions. (The real
+flows are counted in thousands of people over 30 years; a test on them would reject independence for any
+tiny effect, so we test a realistic sample size and report Cram\'er's $V$.)
+\item \textbf{Durations (8--10):} 20,000 simulated unemployment spells vs.\ the Geometric and Exponential laws.
+\item \textbf{LLN (12):} one person followed for 200,000 months; the running share of months in U, and the
+chance to stay in U after streaks of 1 to 5 months.
+\item \textbf{CLT (11):} groups of $n\in\{1,10,100\}$ people followed for 12 months, 1,000 groups each.
+\item \textbf{Monte Carlo error:} the share unemployed after 12 months, estimated with
+$n\in\{100,\dots,25{,}600\}$ people and 200 repetitions per $n$; we compare the root mean squared error
+(RMSE) with the exact value $\pi^{(0)}P^{12}$ and with the theory $\sqrt{p(1-p)/n}$.
+\end{itemize}
+
+% Wide figures of Section V are defined early so LaTeX can place them near their text.
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.70\textwidth]{fig19_covid_forecast.pdf}
+\caption{Topic 19: forecast from February 2020 with the normal-years matrix vs.\ the real unemployment rate.}
+\label{fig:covid}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.70\textwidth]{fig20_stationary_by_period.pdf}
+\caption{Long-run distribution $\pi$ by period (Topic 20). Hatching identifies the period in grayscale.}
+\label{fig:periods}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\caption{Where each topic appears (code module and result)}
+\label{tab:topics}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}r l l l@{}}
+\toprule
+\textbf{\#} & \textbf{Topic} & \textbf{Module} & \textbf{Result}\\
+\midrule
+1 & Random variable $X_t$ & \texttt{simulation} & Sec.~\ref{sec:intro}\\
+2 & PMF of a finite RV & \texttt{random\_vars} & Sec.~\ref{sec:theory}\\
+3a & Fair game & \texttt{random\_vars} & Sec.~\ref{sec:res-rv}\\
+3b & Mean vs.\ expectation & \texttt{simulation} & Sec.~\ref{sec:res-rv}\\
+4 & Variance, $\sigma$ & \texttt{random\_vars} & Table~\ref{tab:rv}\\
+5 & Joint distribution & \texttt{random\_vars} & Sec.~\ref{sec:res-rv}\\
+6 & Independence, $\chi^2$ & \texttt{random\_vars} & Sec.~\ref{sec:res-rv}\\
+7 & $Y=g(X)$, Jensen & \texttt{random\_vars} & Fig.~\ref{fig:jensen}\\
+8 & Geometric duration & \texttt{random\_vars} & Fig.~\ref{fig:durations}\\
+9 & Exponential duration & \texttt{random\_vars} & Fig.~\ref{fig:durations}\\
+10 & CDF & \texttt{random\_vars} & Fig.~\ref{fig:cdf}\\
+11 & CLT & \texttt{simulation} & Fig.~\ref{fig:clt}\\
+12 & LLN, no compensation & \texttt{simulation} & Fig.~\ref{fig:lln}\\
+13 & PRNG, seed, inverse transform & \texttt{simulation} & Sec.~\ref{sec:design}\\
+14 & Vectors and matrices & \texttt{linalg} & Table~\ref{tab:P}\\
+15 & Square matrices, $P^t$, eigen & \texttt{linalg} & Table~\ref{tab:stationary}\\
+16 & Matrix multiplication & \texttt{linalg} & Sec.~\ref{sec:res-sim}\\
+17 & Stochastic matrices & \texttt{linalg} & Sec.~\ref{sec:model}\\
+18 & Transition matrix & \texttt{markov} & Table~\ref{tab:P}\\
+19 & State distribution & \texttt{markov} & Fig.~\ref{fig:covid}\\
+20 & Regularity, stationary $\pi$ & \texttt{markov} & Fig.~\ref{fig:convergence}\\
+\bottomrule
+\end{tabular}
+\end{table}

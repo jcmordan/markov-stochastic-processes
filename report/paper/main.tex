@@ -1,0 +1,74 @@
+% Final Project 1 -- Markov Chains on the US Job Market (UASD, EST-8515, group Neural Minds #5)
+% Build with:  python -m markov_labor.report   (or: latexmk -pdf main.tex inside report/paper)
+% Every number comes from generated/numbers.tex (built from outputs/results.json).
+\documentclass[conference,10pt]{IEEEtran}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{newtxtext,newtxmath} % Times, the standard IEEE font
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{xspace}
+\usepackage{cite}
+\usepackage{array}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{../../outputs/figures/}}
+% Allow up to two wide figures on top of a page, so figures stay near their text.
+\setcounter{dbltopnumber}{2}
+\setcounter{topnumber}{2}
+\setcounter{totalnumber}{4}
+\renewcommand{\dbltopfraction}{0.85}
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\textfraction}{0.10}
+\renewcommand{\floatpagefraction}{0.75}
+\renewcommand{\dblfloatpagefraction}{0.75}
+\definecolor{coverblue}{HTML}{2E3A8C}
+\newcommand{\topic}[1]{\textbf{[Topic #1]}\xspace}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\input{generated/numbers.tex}
+
+\begin{document}
+
+\input{sections/00_cover}
+
+\title{Markov Chains on the US Job Market:\\ Learn, Break and Recover}
+
+\author{\IEEEauthorblockN{Jhonatan Inoa Otero, Juan Carlos Mordan, Rafael Guitian Terrero,\\
+Marvin de la Cruz, Jesus Adalberto Rivera Mart\'inez}
+\IEEEauthorblockA{Group Neural Minds (\#5) -- Master's in Data Science and Artificial Intelligence\\
+Universidad Aut\'onoma de Santo Domingo (UASD), Santo Domingo, Dominican Republic}}
+
+\maketitle
+
+\begin{abstract}
+Every month, each adult in the United States is employed (E), unemployed (U) or not in the labor force (N).
+We model the moves between these three states as a discrete-time Markov chain, using official labor force
+flows from the Bureau of Labor Statistics (\RDataFirst--\RDataLast). We estimate the transition matrix by
+maximum likelihood for three periods: normal years (1990--2019), the COVID shock (2020--2021) and the
+recovery (2022--2026). With the rules of the normal years, the chain predicts a long-run unemployment rate of
+\RModelRateNormal, very close to the real average of \RRealRateNormal. The same rules predicted
+\RAprilForecast for April 2020, while the real rate was \RAprilActual: COVID broke the assumption that the
+rules are the same every month. With the rules of the recovery, the model gives \RModelRateRecovery against
+a real \RRealRateRecovery. Along the way we apply the 20 course topics (random variables, expectation,
+joint distributions, the CLT and the LLN, linear algebra and Markov chains) and we check every matrix
+result with seeded Monte Carlo simulations.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Markov chains, stationary distribution, labor market flows, Monte Carlo simulation, random variables.
+\end{IEEEkeywords}
+
+\input{sections/01_introduction}
+\input{sections/02_theory}
+\input{sections/03_model}
+\input{sections/04_design}
+\input{sections/05_results}
+\input{sections/06_conclusions}
+\input{sections/07_references}
+
+\end{document}

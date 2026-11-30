@@ -1,0 +1,218 @@
+\section{Results, Sensitivity Analysis and Limitations}
+\label{sec:results}
+
+\subsection{Learn: the rules of the normal years}
+\label{sec:res-learn}
+Table~\ref{tab:P} shows the three estimated matrices. In normal years, an employed person stays employed with
+probability \RPNormalEE and loses the job with probability \RPNormalEU. Unemployment is very short-lived: each
+month \RPNormalUE of the unemployed find a job and \RPNormalUN leave the labor force, so only \RPNormalUU stay
+unemployed. The three chains are regular already at $k=\RRegularKNormal$ (all entries of $P$ are positive), so
+each has a unique stationary distribution (Table~\ref{tab:stationary}).
+
+\begin{table*}[t]
+\centering
+\caption{Estimated transition matrices $\hat P$ (rows: this month; columns: next month)}
+\label{tab:P}
+\small
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}l ccc ccc ccc@{}}
+\toprule
+ & \multicolumn{3}{c}{\textbf{Normal 1990--2019}} & \multicolumn{3}{c}{\textbf{COVID 2020--21}} & \multicolumn{3}{c}{\textbf{Recovery 2022--26}}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(l){8-10}
+ & E & U & N & E & U & N & E & U & N\\
+\midrule
+E & \RPNormalEE & \RPNormalEU & \RPNormalEN & \RPCovidEE & \RPCovidEU & \RPCovidEN & \RPRecoveryEE & \RPRecoveryEU & \RPRecoveryEN\\
+U & \RPNormalUE & \RPNormalUU & \RPNormalUN & \RPCovidUE & \RPCovidUU & \RPCovidUN & \RPRecoveryUE & \RPRecoveryUU & \RPRecoveryUN\\
+N & \RPNormalNE & \RPNormalNU & \RPNormalNN & \RPCovidNE & \RPCovidNU & \RPCovidNN & \RPRecoveryNE & \RPRecoveryNU & \RPRecoveryNN\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table}[t]
+\centering
+\caption{Stationary distribution, convergence and long-run unemployment}
+\label{tab:stationary}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}l ccc cc cc@{}}
+\toprule
+\textbf{Period} & $\pi_E$ & $\pi_U$ & $\pi_N$ & $|\lambda_2|$ & $t_{\text{mix}}$ & $u(\pi)$ & \textbf{Real}\\
+\midrule
+Normal & \RPiNormalE & \RPiNormalU & \RPiNormalN & \RLambdaNormal & \RMixNormal & \RModelRateNormal & \RRealRateNormal\\
+COVID & \RPiCovidE & \RPiCovidU & \RPiCovidN & \RLambdaCovid & \RMixCovid & \RModelRateCovid & \RRealRateCovid\\
+Recovery & \RPiRecoveryE & \RPiRecoveryU & \RPiRecoveryN & \RLambdaRecovery & \RMixRecovery & \RModelRateRecovery & \RRealRateRecovery\\
+\bottomrule
+\multicolumn{8}{@{}l}{\scriptsize $t_{\text{mix}}$: months until $d_{TV}<0.01$ from any start. Real: average \texttt{UNRATE} in the period.}
+\end{tabular}
+\end{table}
+
+The main validation is the long-run unemployment rate. The stationary distribution of the normal years gives
+$u(\pi)=\RModelRateNormal$; the real average of \texttt{UNRATE} for 1990--2019 is \RRealRateNormal, a difference
+of only \RRateDiffNormal{} percentage points. A model that knows only the monthly moves recovers the average level
+of unemployment over 30 years. Fig.~\ref{fig:convergence} shows Topic 20 at work: three very different starts
+(everyone employed, everyone unemployed, equal shares) all converge to the same $\pi$. The eigenvalues of
+$\hat P_{\text{normal}}$ are $1$, $\RLambdaNormal$ and $\RLambdaThreeNormal$; the distance to $\pi$ shrinks like
+$\RLambdaNormal^{\,t}$ and the chain forgets its start (to 1\%) after \RMixNormal months. The unemployed
+share converges in a few months, but the split between E and N takes years: this slow direction is the one
+controlled by $\lambda_2$.
+
+\subsection{Break: COVID-19 and time-homogeneity}
+\label{sec:res-break}
+Fig.~\ref{fig:monthly} shows the probability of losing a job, estimated month by month. A single matrix assumes
+this line is flat. It moves slowly over decades (it rises in the 2001 and 2008--2009 recessions) and then
+explodes: in \RPeakMonth, $\hat P_{EU}$ reached \RPeakEU, about eight times its normal value of \RPNormalEU.
+
+To test the model as a forecaster (Topic 19), we start from the real distribution of February 2020 and apply
+$\pi^{(t)}=\pi^{(0)}\hat P_{\text{normal}}^{\,t}$ (Fig.~\ref{fig:covid}). The forecast for April 2020 is
+\RAprilForecast; the real rate was \RAprilActual. The model is not wrong about the normal rules; the
+\emph{rules changed}. Time-homogeneity, the assumption that $P$ is the same every month, broke. The COVID matrix
+in Table~\ref{tab:P} shows how: more job loss ($P_{EU}=\RPCovidEU$) and more exits to N ($P_{EN}=\RPCovidEN$),
+but also more job finding ($P_{UE}=\RPCovidUE$), because many layoffs were temporary. Averaged over 24 months,
+this matrix again matches the average unemployment of the period (\RModelRateCovid vs.\ \RRealRateCovid), but it
+cannot reproduce the sudden spike.
+
+\subsection{Recover: new rules after 2022}
+With the recovery matrix, the long-run unemployment rate is \RModelRateRecovery against a real average of
+\RRealRateRecovery. The recovery rules are \emph{better} than the old normal: the probability of losing a job
+is the lowest of the three periods (\RPRecoveryEU) and fewer people stay unemployed (\RPRecoveryUU).
+Fig.~\ref{fig:periods} compares the three stationary distributions. The share of N is higher after 2020 in
+both new periods (\RPiCovidN and \RPiRecoveryN vs.\ \RPiNormalN), which is consistent with an older population and
+more retirements.
+
+\subsection{Random variables of the labor market}
+\label{sec:res-rv}
+\emph{Fair game (3a).} With $q=\hat P_{EU}=\RQJobLoss$ and expected benefits $B=\E[g(T)]=\RPayout$ (6-month
+cap), the fair premium \eqref{eq:fair} is $c^{*}=\RFairPremium$ per month. At this price the worker's expected
+gain is zero; an insurer that charges 30\% more has an expected advantage of 30\% of $c^*$ per month and
+policy, the same logic as a casino's edge.
+
+\emph{Mean vs.\ expectation (3b) and spread (4).} With the PMF of \RPmfMonth, $\E[Y]=\RIncomeE$ and
+$\sigma_Y=\RIncomeSigma$; the sample mean of 100,000 simulated adults is \RIncomeSample. Table~\ref{tab:rv}
+lists the expectation and variance of the three numeric variables.
+
+\begin{table}[t]
+\centering
+\caption{Expectation, variance and standard deviation (Topics 3--4, 8)}
+\label{tab:rv}
+\footnotesize
+\begin{tabular}{@{}l ccc@{}}
+\toprule
+\textbf{Variable} & $\E$ & $\Var$ & $\sigma$\\
+\midrule
+$Y$ = income (USD/month) & \RIncomeE & -- & \RIncomeSigma\\
+$\mathbf 1\{X=U\}$ (Bernoulli) & \RIndicatorE & \RIndicatorVar & \RIndicatorSigma\\
+$T$ = months in U (Geometric) & \RETMonths & \RTVar & \RTSigma\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\emph{Joint distribution and independence (5--6).} The joint table of $(X_t,X_{t+1})$ is very far from the
+product of its marginals: in the cell (U, U) the joint probability is about \RIndepGap{} times larger than
+independence predicts. The chi-square test on 1,000 simulated transitions gives $\chi^2=\RChiSq$ (4 degrees of
+freedom, $p\approx\RChiP$) and Cram\'er's $V=\RCramersV$: this month's state carries strong information about next
+month. This dependence is exactly what a Markov chain uses.
+
+\emph{Function of a random variable (7).} Fig.~\ref{fig:jensen} compares $\E[g(T)]$ and $g(\E[T])$ for
+benefit caps from 1 to 12 months. With the usual 6-month cap, $\E[g(T)]=\RJensenEG$ and
+$g(\E[T])=\RJensenGE$, a gap of \RJensenGap: plugging the average spell into $g$ overstates the cost. The gap
+is large for short caps and disappears for long ones, because then the cap almost never binds.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\columnwidth]{fig07_jensen.pdf}
+\caption{Topic 7: Jensen's inequality, $\E[g(T)]\le g(\E[T])$ for the capped benefit.}
+\label{fig:jensen}
+\end{figure}
+
+\emph{Durations (8--10).} The monthly exit probability from U is $p=\RExitP$, so
+$\E[T]=1/p=\RETMonths$ months (\RETWeeks{} weeks); 20,000 simulated spells give a mean of \RSimDuration months.
+The Exponential model has $\lambda=\RExpRate$ and mean \RExpMean months (it counts fractions of a month, so it is
+shorter). Figs.~\ref{fig:durations} and \ref{fig:cdf} show that the simulation, the Geometric PMF/CDF and the
+Exponential density/CDF agree. However, the real average duration (\texttt{UEMPMEAN}) in 1990--2019 is
+\RUempmean{} weeks, more than twice our \RETWeeks{} weeks. We discuss this gap in Section~\ref{sec:limits}.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.70\textwidth]{fig08_09_durations.pdf}
+\caption{Topics 8--9: unemployment duration. Geometric PMF (bars), Exponential density (line) and simulated shares (dots).}
+\label{fig:durations}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.70\textwidth]{fig10_cdf_duration.pdf}
+\caption{Topic 10: CDF of the duration. The discrete CDF is a staircase; the continuous one is smooth. They meet at whole months.}
+\label{fig:cdf}
+\end{figure*}
+
+\subsection{Simulation vs.\ exact matrix results}
+\label{sec:res-sim}
+\emph{Matrix multiplication (16).} Our three-loop product and NumPy's \texttt{@} differ by at most
+\RMatmulDiff, the size of floating-point rounding.
+
+\emph{LLN (12).} One simulated person followed for 200,000 months spends a share \RLLNShare of months in U,
+against $\pi_U=\RPiUNormal$ (Fig.~\ref{fig:lln}, left). The right panel tests the gambler's fallacy: after 1, 3
+or 5 months unemployed in a row, the share that stays unemployed next month is \RStayA, \RStayC and \RStayE,
+all close to $P_{UU}=\RPNormalUU$. A long streak does not make a change ``due''; the LLN works by dilution,
+not by compensation.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.56\textwidth]{fig12_lln.pdf}\hfill
+\includegraphics[width=0.38\textwidth]{fig12_no_compensation.pdf}
+\caption{Topic 12: the running share of months in U converges to $\pi_U$ (left); streaks are not compensated (right).}
+\label{fig:lln}
+\end{figure*}
+
+\emph{CLT (11).} Fig.~\ref{fig:clt} shows the average share of months unemployed for groups of
+\RCLTnA, \RCLTnB and \RCLTnC people. For one person the distribution is very skewed (most people are never
+unemployed in a year). For 100 people it is close to Normal. The standard deviations are \RCLTStdA, \RCLTStdB and
+\RCLTStdC: each tenfold increase in $n$ divides the spread by about $\sqrt{10}\approx3.2$.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.85\textwidth]{fig11_clt.pdf}
+\caption{Topic 11: sample means of $n$ people become Normal as $n$ grows (black line: Normal density).}
+\label{fig:clt}
+\end{figure*}
+
+\emph{Monte Carlo convergence.} The RMSE of the simulated share unemployed falls from \RMCRmseFirst with
+\RMCnFirst people to \RMCRmseLast with \RMCnLast people, a factor of \RMCRatio, close to the theoretical
+$\sqrt{256}=\RMCRatioTheory$ (Fig.~\ref{fig:mc}, left). The error follows $1/\sqrt n$: to halve it, we need four
+times more simulated people.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.42\textwidth]{fig_mc_error.pdf}\hspace{0.06\textwidth}
+\includegraphics[width=0.42\textwidth]{fig_sensitivity.pdf}
+\caption{Left: Monte Carlo error vs.\ number of simulated people (log-log). Right: sensitivity of the long-run
+unemployment rate to $P(E\to U)$.}
+\label{fig:mc}
+\end{figure*}
+
+\subsection{Sensitivity analysis}
+Fig.~\ref{fig:mc} (right) changes $P_{EU}$ by $\pm10\%$ and $\pm20\%$. The long-run unemployment rate moves from
+\RSensLow (\RSensLowFactor) to \RSensHigh (\RSensHighFactor) around the base \RSensBase. The response is
+almost linear and strong: a 20\% change in a probability of about 1.4\% moves the long-run rate by about 0.6
+percentage points. Small changes in job loss matter a lot for unemployment, which agrees with studies of
+separations \cite{fujita2009}.
+
+\subsection{Limitations: when the assumptions fail}
+\label{sec:limits}
+\begin{enumerate}
+\item \textbf{No memory.} The Markov property makes the chance of leaving U the same in every month of a
+spell. In reality, it falls the longer a person waits (duration dependence). This, plus the fact that
+\texttt{UEMPMEAN} measures people who are \emph{still} unemployed (long spells are over-represented) and that
+we count exits to N as exits, explains why \RUempmean{} weeks $\gg$ \RETWeeks{} weeks. Adding duration states
+(U1, U2, \dots) would fix part of this.
+\item \textbf{Time-homogeneity.} One $P$ per period cannot see shocks like April 2020; it only matches period
+averages. Time-varying or regime-switching chains are needed for forecasting during crises.
+\item \textbf{One chain for everybody.} Young and old workers, or different education levels, have different
+matrices. A mixture of different Markov chains is, in general, not a Markov chain.
+\item \textbf{Measurement error.} Survey answers can misclassify people, creating false moves, mostly
+between U and N \cite{abowd1985}. BLS corrections reduce but do not remove this \cite{frazis2005}.
+\item \textbf{Illustrative values.} Incomes and the benefit cap in Topics 3a and 7 are round illustrative
+numbers, not official data. The insurance example ignores administrative costs and moral hazard.
+\item \textbf{Regularity is not guaranteed.} Our matrices are regular because all flows are positive. A chain
+with absorbing or periodic states would not have a unique limit, and the stationary analysis would fail.
+\end{enumerate}

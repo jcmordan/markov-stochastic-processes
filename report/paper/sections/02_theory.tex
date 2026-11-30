@@ -1,0 +1,122 @@
+\section{Theoretical Framework}
+\label{sec:theory}
+
+This section develops the 20 course topics \cite{estrella2026,ross2019,grinstead1997,lipschutz2000} and connects each one
+to our case. Table~\ref{tab:topics} (Section~\ref{sec:design}) shows where each topic appears in the code and
+in the results.
+
+\subsection{Random variable fundamentals}
+\topic{1} A \emph{random variable} is a function from the sample space to a set of values. Pick a random
+adult in month $t$; $X_t$ is their labor state, with values in $S=\{E,U,N\}$. Because a state is a label, not a
+number, we also use \emph{numeric} random variables built from $X_t$: the indicator $\mathbf{1}\{X_t=U\}$, the
+monthly income $Y=g(X_t)$, and the unemployment duration $T$.
+
+\topic{2} A finite random variable is described by its \emph{probability mass function} (PMF)
+$p(x)=P(X=x)$, with $p(x)\ge 0$ and $\sum_x p(x)=1$. From the stock data, the PMF of $X_t$ in \RPmfMonth is
+$P(E)=\RPmfE$, $P(U)=\RPmfU$ and $P(N)=\RPmfN$.
+
+\topic{3} The \emph{expectation} of a finite random variable is $\E[V]=\sum_x v(x)\,p(x)$.
+\emph{(3a) Expectation and games of chance.} A bet is \emph{fair} when the expected gain is zero; the
+\emph{expected advantage} is the expected gain of one side. We view unemployment insurance as a bet: an
+employed worker pays a premium $c$ per month and receives a total benefit $B$ if they lose their job next month,
+which happens with probability $q=P_{EU}$. The worker's expected gain is $q B - c$, so the fair premium is
+\begin{equation}
+c^{*} = q\,B.
+\label{eq:fair}
+\end{equation}
+Any premium above $c^{*}$ gives the insurer a positive expected advantage, like the house edge of a casino.
+\emph{(3b) Mean and expectation.} The expectation is a property of the model; the \emph{sample mean}
+$\bar V_n=\frac1n\sum_{k=1}^n V_k$ is a property of data. The sample mean is itself random; it gets close to
+$\E[V]$ only when $n$ is large (Topic 12).
+
+\topic{4} The \emph{variance} $\Var(V)=\E[(V-\E[V])^2]=\E[V^2]-\E[V]^2$ measures spread and the
+\emph{standard deviation} $\sigma=\sqrt{\Var(V)}$ has the units of $V$. For the indicator of unemployment,
+a Bernoulli variable with $p=P(U)$, $\E=p$ and $\Var=p(1-p)$.
+
+\subsection{Multivariate variables, transformations and types}
+\topic{5} The \emph{joint distribution} of $(X_t,X_{t+1})$ is $p(i,j)=P(X_t=i,X_{t+1}=j)$. We estimate it
+by dividing the flow counts by their total. The \emph{marginals} are the row and column sums:
+$p_X(i)=\sum_j p(i,j)$, $p_Y(j)=\sum_i p(i,j)$. For a chain, $p(i,j)=\pi_i P_{ij}$.
+
+\topic{6} Two discrete variables are \emph{independent} if and only if the joint factorizes,
+$p(i,j)=p_X(i)\,p_Y(j)$ for all cells. Independence implies $\Cov(X,Y)=0$, but $\Cov=0$ does \emph{not} imply
+independence: if $D$ is uniform on $\{-1,0,1\}$ and $S=D^2$, then $\Cov(D,S)=\E[D^3]-\E[D]\E[D^2]=0$, yet $S$
+is a function of $D$. We test independence with Pearson's chi-square test,
+$\chi^2=\sum_{i,j}(O_{ij}-E_{ij})^2/E_{ij}$ with $E_{ij}=n\,p_X(i)p_Y(j)$ and $(r-1)(c-1)$ degrees of freedom,
+and report Cram\'er's $V=\sqrt{\chi^2/(n\,(\min(r,c)-1))}$, an effect size between 0 and 1.
+
+\topic{7} A \emph{function of a random variable} $Y=g(X)$ has expectation $\E[g(X)]=\sum_x g(x)p(x)$. In
+general $\E[g(X)]\neq g(\E[X])$. If $g$ is concave, Jensen's inequality gives $\E[g(X)]\le g(\E[X])$. We use
+illustrative monthly incomes $g(E)=\$5{,}000$, $g(U)=\$2{,}000$ (a typical benefit) and $g(N)=\$0$, and the
+\emph{capped benefit} $g(T)=b\min(T,m)$, where $b=\$2{,}000$ per month and benefits stop after $m=6$ months
+(about 26 weeks, the usual maximum in US states). The function $\min(T,m)$ is concave.
+
+\topic{8} A general discrete random variable can take countably many values. If an unemployed person leaves
+U each month with probability $p=P_{UE}+P_{UN}$, independently of the past (Markov property), the number of
+months in U is \emph{Geometric}:
+\begin{equation}
+\begin{gathered}
+P(T=k)=(1-p)^{k-1}p,\quad k=1,2,\dots\\
+\E[T]=\frac1p,\qquad \Var(T)=\frac{1-p}{p^2}.
+\end{gathered}
+\label{eq:geom}
+\end{equation}
+
+\topic{9} A \emph{continuous} random variable has a density $f$ with $P(a<T\le b)=\int_a^b f$. The
+\emph{Exponential} law $f(x)=\lambda e^{-\lambda x}$, $x\ge0$, is the continuous version of the Geometric: with
+$\lambda=-\ln(1-p)$, $P(T_{\text{exp}}>k)=e^{-\lambda k}=(1-p)^k=P(T>k)$ at every whole month, so the
+Geometric is the Exponential rounded up. Both are \emph{memoryless}.
+
+\topic{10} The \emph{cumulative distribution function} (CDF) $F(x)=P(X\le x)$ is non-decreasing, right
+continuous, and goes from 0 to 1. For a discrete variable it is a staircase with jumps $p(x)$; for a continuous
+variable it is smooth with $F'=f$. Here $F_T(k)=1-(1-p)^k$ and $F_{\text{exp}}(x)=1-e^{-\lambda x}$.
+
+\subsection{Asymptotics and computational randomness}
+\topic{11} The \emph{Central Limit Theorem} (CLT) says that for i.i.d.\ variables with mean $\mu$ and variance
+$\sigma^2$, $\sqrt{n}(\bar V_n-\mu)/\sigma$ converges in distribution to $\mathcal N(0,1)$. So averages of many
+people look Normal, with spread $\sigma/\sqrt n$, even when each person's value is very skewed.
+
+\topic{12} The (weak) \emph{Law of Large Numbers} (LLN) says $P(|\bar V_n-\mu|>\varepsilon)\to0$ for every
+$\varepsilon>0$. For a regular Markov chain, an ergodic version holds: the share of months that one person
+spends in state $j$ converges to $\pi_j$ \cite{norris1997}. The LLN does \emph{not} say that a streak of bad
+luck must be compensated soon (the \emph{gambler's fallacy}). Old results are not corrected; they are
+\emph{diluted} by many new results.
+
+\topic{13} Computers generate \emph{pseudo-random} numbers with deterministic algorithms. We use NumPy's
+PCG64 generator \cite{oneill2014} with a fixed seed (\RSeed): the same seed gives the same numbers, so every
+result is reproducible. To draw the next state we use \emph{inverse transform sampling}: draw
+$u\sim\mathcal U(0,1)$ and choose the first state $j$ with $\sum_{k\le j}P_{ik}>u$.
+
+\subsection{Linear algebra for stochastic processes}
+\topic{14} We write a distribution as a \emph{row vector} $\pi=(\pi_E,\pi_U,\pi_N)$ and the dynamics as a
+\emph{matrix} $P=(P_{ij})$, rows = current state, columns = next state \cite{strang2016}.
+
+\topic{15} $P$ is a \emph{square} $3\times3$ matrix, so it has powers $P^t$ (with $P^0=I$, the identity) and
+eigenvalues. $(P^t)_{ij}$ is the probability to go from $i$ to $j$ in $t$ months.
+
+\topic{16} \emph{Matrix multiplication} is $(AB)_{ij}=\sum_k A_{ik}B_{kj}$. We implement it with three loops
+and compare it with NumPy's optimized \texttt{@} operator.
+
+\topic{17} A \emph{probability vector} has $\pi_i\ge0$ and $\sum_i\pi_i=1$. A (row) \emph{stochastic matrix}
+has $P_{ij}\ge 0$ and $\sum_j P_{ij}=1$ for every row. The product of two stochastic matrices is stochastic,
+and $\pi P$ is a probability vector. Because computers round, we check sums with a tolerance of $10^{-9}$.
+
+\subsection{Markov chains and stationarity}
+\topic{18} The \emph{transition matrix} of a Markov chain collects the probabilities of
+\eqref{eq:markov}. Each row is the conditional PMF of the next state.
+
+\topic{19} The \emph{state distribution} $\pi^{(t)}_j=P(X_t=j)$ evolves by the law of total probability:
+\begin{equation}
+\pi^{(t+1)}=\pi^{(t)}P \quad\Longrightarrow\quad \pi^{(t)}=\pi^{(0)}P^{t}.
+\label{eq:evolution}
+\end{equation}
+
+\topic{20} A chain is \emph{regular} if some power $P^k$ has all entries strictly positive. Then, by the
+Perron--Frobenius theorem, there is a unique \emph{stationary distribution} $\pi$ with
+\begin{equation}
+\pi P=\pi,\qquad \sum_j\pi_j=1,\qquad \pi_j>0,
+\label{eq:stationary}
+\end{equation}
+and $\pi^{(t)}\to\pi$ for \emph{every} starting vector $\pi^{(0)}$ \cite{grinstead1997,norris1997}. The speed of
+convergence is set by the second-largest eigenvalue modulus $|\lambda_2|<1$: the distance to $\pi$ shrinks
+roughly like $|\lambda_2|^t$ \cite{levin2017}.

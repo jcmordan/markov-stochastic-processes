@@ -1,0 +1,73 @@
+\section{Introduction and Problem Statement}
+\label{sec:intro}
+
+The unemployment rate is one of the most watched numbers in economics, but it is only a snapshot. Behind it,
+millions of people move every month: some find a job, some lose one, and some stop or start looking for work.
+Labor economists study these \emph{flows} because they explain why unemployment goes up or down
+\cite{shimer2012,fujita2009,elsby2015}. This paper asks a simple question: \emph{if we know the monthly
+probabilities of moving between labor states, how well can we describe and predict the labor market?}
+
+\subsection{The real phenomenon and the data}
+The US Census Bureau interviews about 60,000 households every month for the Bureau of Labor Statistics (BLS)
+in the Current Population Survey (CPS). Each adult (16 years or older) is classified in one of three states:
+\begin{itemize}
+\item \textbf{E -- Employed:} the person has a job.
+\item \textbf{U -- Unemployed:} no job, but available and looking for one.
+\item \textbf{N -- Not in the labor force:} no job and not looking (students, retired people, caregivers).
+\end{itemize}
+Households stay in the survey for several months, so about three of every four people interviewed this month
+were also interviewed last month. BLS matches these people and publishes the \emph{labor force status flows}:
+the number of people (in thousands, seasonally adjusted) who moved from state $i$ last month to state $j$ this
+month \cite{bls_flows,frazis2005}. We download the nine flow series and five check series from FRED
+\cite{fred} (Table~\ref{tab:series}). The data runs from \RDataFirst to \RDataLast. Three months have no flow
+data (January 1990, and October--November 2025, when a government shutdown stopped the survey); we skip them
+and never fill them with guesses.
+
+\begin{table}[t]
+\centering
+\caption{FRED series used in this study (monthly; flows and stocks in thousands of persons)}
+\label{tab:series}
+\footnotesize
+\begin{tabular}{@{}l l@{}}
+\toprule
+\textbf{Series} & \textbf{Meaning}\\
+\midrule
+\texttt{LNS17000000} & Flow E $\to$ E \\
+\texttt{LNS17100000}, \texttt{LNS17200000} & Flows U $\to$ E, N $\to$ E \\
+\texttt{LNS17400000}, \texttt{LNS17500000} & Flows E $\to$ U, U $\to$ U \\
+\texttt{LNS17600000} & Flow N $\to$ U \\
+\texttt{LNS17800000}, \texttt{LNS17900000} & Flows E $\to$ N, U $\to$ N \\
+\texttt{LNS18000000} & Flow N $\to$ N \\
+\texttt{CE16OV}, \texttt{UNEMPLOY} & Stocks of E and U \\
+\texttt{LNS15000000} & Stock of N \\
+\texttt{UNRATE} & Unemployment rate (\%) \\
+\texttt{UEMPMEAN} & Average weeks unemployed \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{State space and the Markov assumption}
+Our state space is $S=\{E,U,N\}$. We model the state of a random adult as a sequence of random variables
+$X_0, X_1, X_2, \dots$, one per month. The \emph{Markov assumption} says that the next state depends only on
+the current state:
+\begin{equation}
+\begin{aligned}
+P(X_{t+1}=j &\mid X_t=i, X_{t-1}, \dots, X_0)\\
+&= P(X_{t+1}=j \mid X_t=i) = P_{ij}.
+\end{aligned}
+\label{eq:markov}
+\end{equation}
+This is a strong but useful simplification. It is reasonable for a first model because (1) the flows are
+published exactly as one-month moves between the three states, (2) most of the information about a person's
+next month is in their current state (a worker is very likely to stay employed; an unemployed person has a high
+chance to move), and (3) the result is a small $3\times 3$ matrix that we can study with exact linear algebra.
+We also assume \emph{time-homogeneity}: $P$ is the same every month inside a period. A main goal of this paper
+is to show when these assumptions work and when they fail.
+
+\subsection{The story: learn, break, recover}
+We estimate one matrix for each of three periods: \textbf{normal years} (\RFirstNormal--\RLastNormal,
+\RMonthsNormal months), the \textbf{COVID shock} (\RFirstCovid--\RLastCovid) and the \textbf{recovery}
+(\RFirstRecovery--\RLastRecovery). We \emph{learn} the rules from the normal years, we see COVID
+\emph{break} them, and we see the market \emph{recover} with new rules. All code is open and reproducible:
+a modular Python package, a Google Colab notebook and 137 automatic tests.\footnote{%
+\url{https://github.com/jcmordan/markov-stochastic-processes}}

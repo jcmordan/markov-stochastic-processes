@@ -1,0 +1,69 @@
+\section{Mathematical Formulation of the Model}
+\label{sec:model}
+
+\subsection{Random variables and distributions}
+For a period $\mathcal T$ (a set of months), let $n_{ij}(t)$ be the published flow from state $i$ in month
+$t-1$ to state $j$ in month $t$. The model has:
+\begin{itemize}
+\item the state process $X_t\in\{E,U,N\}$ with distribution $\pi^{(t)}$ (Topics 1--2, 19);
+\item the transition matrix $P$, constant inside $\mathcal T$ (Topic 18);
+\item derived variables: $\mathbf 1\{X_t=U\}\sim\text{Bernoulli}(\pi_U)$, income $Y=g(X_t)$, and the
+duration $T\sim\text{Geometric}(p)$ with $p=1-P_{UU}$ (Topics 4, 7, 8).
+\end{itemize}
+
+% Wide figures of Section V are defined early so LaTeX can place them near their text.
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.70\textwidth]{fig20_convergence_starts.pdf}
+\caption{Topic 20: three different initial distributions converge to the same stationary $\pi_U$ (normal years).}
+\label{fig:convergence}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.70\textwidth]{fig_monthly_e_to_u.pdf}
+\caption{Monthly estimate of $P(E\to U)$, 1990--2026, with the three periods shaded.}
+\label{fig:monthly}
+\end{figure*}
+
+\subsection{Estimating $P$ by maximum likelihood}
+If the moves of $N_i=\sum_{t\in\mathcal T}\sum_j n_{ij}(t)$ people who start in state $i$ are independent with
+probabilities $P_{i\cdot}$, the likelihood is multinomial, $L(P)\propto\prod_{i,j}P_{ij}^{\,n_{ij}}$ with
+$n_{ij}=\sum_{t\in\mathcal T}n_{ij}(t)$. Maximizing $\log L$ under $\sum_j P_{ij}=1$ (one Lagrange
+multiplier per row) gives the row-normalized counts:
+\begin{equation}
+\hat P_{ij}=\frac{n_{ij}}{\sum_{k}n_{ik}}.
+\label{eq:mle}
+\end{equation}
+Each row of $\hat P$ is non-negative and sums to one, so $\hat P$ is stochastic by construction (Topic 17).
+We also estimate one matrix $\hat P_t$ per month from $n_{ij}(t)$ alone, to see if the rules change over time.
+
+\subsection{Why we use probabilities, not counts}
+The flows leaving a state are very close to the previous month's stock of that state: the median gap is
+\RGapE for E, \RGapU for U and \RGapN for N, because BLS adjusts the flows to agree with the stocks
+\cite{frazis2005}. Still, they are not identical (people enter and leave the population, and stocks and flows
+are seasonally adjusted separately). Row-normalizing removes the level and keeps only the \emph{probabilities}
+of moving. To forecast, we start from the real shares of E, U and N in the stock data and apply
+\eqref{eq:evolution}. The unemployment rate of a distribution is $u(\pi)=\pi_U/(\pi_E+\pi_U)$.
+
+\subsection{Existence and uniqueness of $\pi$}
+We check regularity directly: for an $n$-state chain it is enough to test the powers $k\le(n-1)^2+1$
+(Wielandt's bound), so $k\le5$ for $n=3$. When $P$ is regular, \eqref{eq:stationary} has exactly one
+solution. We compute it in two independent ways and require them to agree to $10^{-10}$:
+\begin{enumerate}
+\item \emph{Left eigenvector:} solve $P^{\top}v=v$ (a right eigenvector of $P^{\top}$ for eigenvalue 1)
+and scale $v$ so that its entries add up to one.
+\item \emph{Linear system:} $\pi(P-I)=0$ has one redundant equation; we replace it by $\sum_j\pi_j=1$ and
+solve the $3\times3$ system.
+\end{enumerate}
+
+\subsection{Convergence metrics}
+We measure the distance between $\pi^{(t)}$ and $\pi$ with the total variation distance
+$d_{TV}(\pi^{(t)},\pi)=\tfrac12\sum_j|\pi^{(t)}_j-\pi_j|$. The \emph{mixing time} $t_{\text{mix}}(\varepsilon)$
+is the first $t$ with $\max_i d_{TV}\big((P^t)_{i\cdot},\pi\big)<\varepsilon$, i.e.\ the chain has forgotten
+any single starting state \cite{levin2017}. We use $\varepsilon=0.01$.
+
+\subsection{Sensitivity analysis}
+To see how strongly the long run depends on one probability, we multiply $P_{EU}$ by a factor $f$ and move
+the difference to the diagonal, $P_{EE}\leftarrow P_{EE}-(f-1)P_{EU}$, so the row stays stochastic. We then
+recompute $\pi$ and $u(\pi)$ for $f\in\{0.8,0.9,1,1.1,1.2\}$.

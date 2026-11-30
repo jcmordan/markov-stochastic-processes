@@ -1,0 +1,29 @@
+\section{Conclusions and Implications for AI and Data Science}
+\label{sec:conclusions}
+
+A three-state Markov chain, estimated by simple row-normalization of official flows, describes the US labor
+market surprisingly well in stable times: the long-run unemployment rate of the normal years
+(\RModelRateNormal) and of the recovery (\RModelRateRecovery) match the real averages (\RRealRateNormal and
+\RRealRateRecovery) within a few hundredths of a percentage point. Linear algebra explains \emph{why}: the
+matrices are regular, so a unique stationary distribution exists, every start converges to it, and the second
+eigenvalue (\RLambdaNormal) tells how fast. The same model also shows its own limits: COVID broke the
+time-homogeneity assumption and the forecast missed the April 2020 spike by about ten points, and the memoryless
+property underestimates how long unemployment lasts. Every exact result was confirmed by seeded simulations,
+which behave as the LLN and the CLT predict, with Monte Carlo error falling like $1/\sqrt n$.
+
+\textbf{Implications for AI and data science.}
+\begin{itemize}
+\item \emph{Sequential models.} Markov chains are the base of hidden Markov models for speech and time
+series \cite{rabiner1989} and of $n$-gram language models; our COVID result is a small example of
+\emph{distribution shift}, a central problem when deploying any model trained on the past.
+\item \emph{Stationary distributions in algorithms.} PageRank ranks web pages by the stationary distribution
+of a random surfer \cite{page1999}, and Markov chain Monte Carlo (MCMC) builds chains whose stationary
+distribution is the posterior we want to sample; the mixing time we measured is the same quantity that
+decides how long MCMC must run \cite{levin2017}.
+\item \emph{Decisions and risk.} Reinforcement learning models the world as a Markov decision process
+\cite{sutton2018}, and credit-risk models use rating transition matrices in the same way we used labor
+states; our fair-premium and sensitivity analyses are simple versions of risk valuation.
+\end{itemize}
+
+\textbf{Future work.} Estimate time-varying matrices $P_t$ with covariates, add duration states to capture
+memory, and use regime-switching chains that can move between ``normal'' and ``crisis'' rules.
