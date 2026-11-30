@@ -155,9 +155,9 @@ def plot_convergence_from_starts(paths: Mapping[str, np.ndarray], stationary_u: 
     for style, (name, path) in zip(styles, paths.items()):
         ax.plot(path[:, u], ls=style, lw=LINE_WIDTH, color=STATE_COLORS["U"], label=name)
     ax.axhline(stationary_u, color=REFERENCE, lw=1, label=f"Stationary π_U = {stationary_u:.2%}")
-    ax.set_yscale("log")
+    _percent_axis(ax)
     ax.set_xlabel("Months t")
-    ax.set_ylabel("Share unemployed π_U(t) (log scale)")
+    ax.set_ylabel("Share unemployed π_U(t)")
     ax.set_title(title)
     ax.legend(loc="upper right")
     return fig

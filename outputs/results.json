@@ -1,0 +1,373 @@
+{
+  "P": {
+    "covid": [
+      [
+        0.9499927198905072,
+        0.018433791910897005,
+        0.03157348819859584
+      ],
+      [
+        0.2703989778732795,
+        0.5241767814623381,
+        0.20542424066438236
+      ],
+      [
+        0.04523149716703737,
+        0.023792363041365148,
+        0.9309761397915974
+      ]
+    ],
+    "normal": [
+      [
+        0.9588692855989301,
+        0.013510567325479719,
+        0.027620147075590105
+      ],
+      [
+        0.2410280553552195,
+        0.5404701870019645,
+        0.21850175764281604
+      ],
+      [
+        0.04704079176195898,
+        0.026315174023303266,
+        0.9266440342147377
+      ]
+    ],
+    "recovery": [
+      [
+        0.9609589823974294,
+        0.009668625735205019,
+        0.029372391867365594
+      ],
+      [
+        0.26832197663378227,
+        0.4958842671615104,
+        0.23579375620470733
+      ],
+      [
+        0.04530932382903139,
+        0.01748348236511261,
+        0.937207193805856
+      ]
+    ]
+  },
+  "_meta": {
+    "generated_at": "2026-11-30T11:59:59Z"
+  },
+  "checks": {
+    "LLN: long-run share close to pi_U": true,
+    "every P is a stochastic matrix": true,
+    "every chain is regular": true,
+    "every pi is a probability vector": true,
+    "manual matmul = numpy @": true,
+    "normal-years model within 0.5 pp of reality": true,
+    "pi P = pi (stationary)": true,
+    "same seed -> same simulation": true,
+    "simulated duration close to 1/p": true,
+    "two stationary methods agree": true
+  },
+  "chi2_n1000": 1093.7105788526942,
+  "chi2_p_value": 1.747556644056723e-235,
+  "clt": {
+    "1": {
+      "mean": 0.03641666666666667,
+      "std": 0.09242230220268506
+    },
+    "10": {
+      "mean": 0.03749166666666667,
+      "std": 0.02842143044136472
+    },
+    "100": {
+      "mean": 0.03778333333333333,
+      "std": 0.009352747665199189
+    }
+  },
+  "covid_april_2020": {
+    "actual": 0.14771963729210527,
+    "forecast": 0.052794729539683755
+  },
+  "cramers_v": 0.7394966459872195,
+  "data_first_month": "1990-01-01",
+  "data_last_month": "2026-10-01",
+  "eigenvalues_normal": [
+    0.999999999999999,
+    0.9054810225367533,
+    0.520502484278879
+  ],
+  "exit_probability": 0.4595298129980355,
+  "expected_duration_months": 2.1761373728417377,
+  "expected_duration_weeks": 9.42992861564753,
+  "expected_payout": 4243.795474275197,
+  "exponential_mean_months": 1.625181731702206,
+  "exponential_rate": 0.6153158016073721,
+  "fair_premium": 57.336084470761186,
+  "flow_stock_median_gap": {
+    "E": -0.0001639044563099823,
+    "N": -0.0023007207230110183,
+    "U": -0.00022857142857146684
+  },
+  "generator": "PCG64",
+  "income_expectation": 3018.7353545026513,
+  "income_sample_mean_100k": 3019.46,
+  "independence_gap": 13.200115303078107,
+  "jensen_cap6": {
+    "E_g_T": 4243.795474275197,
+    "g_E_T": 4352.274745683475
+  },
+  "lln_final_share": 0.03745481272593637,
+  "long_run_vs_real": [
+    {
+      "difference (pp)": -0.054255385580375126,
+      "model long-run rate %": 5.788641550352772,
+      "period": "Normal years (1990-2019)",
+      "real average UNRATE %": 5.8428969359331475
+    },
+    {
+      "difference (pp)": 0.024943045924598728,
+      "model long-run rate %": 6.7499430459245975,
+      "period": "COVID shock (2020-2021)",
+      "real average UNRATE %": 6.724999999999999
+    },
+    {
+      "difference (pp)": -0.03274409389894384,
+      "model long-run rate %": 3.911115555223863,
+      "period": "Recovery (2022-latest)",
+      "real average UNRATE %": 3.943859649122807
+    }
+  ],
+  "matmul_max_difference": 5.551115123125783e-17,
+  "monte_carlo": [
+    {
+      "estimate_mean": 0.03755,
+      "n": 100,
+      "rmse": 0.021045592893880836,
+      "theory_se": 0.01916731873127577
+    },
+    {
+      "estimate_mean": 0.0381375,
+      "n": 400,
+      "rmse": 0.010198208888543036,
+      "theory_se": 0.009583659365637884
+    },
+    {
+      "estimate_mean": 0.038303125,
+      "n": 1600,
+      "rmse": 0.004574566344850813,
+      "theory_se": 0.004791829682818942
+    },
+    {
+      "estimate_mean": 0.03803984375,
+      "n": 6400,
+      "rmse": 0.0023508137873547537,
+      "theory_se": 0.002395914841409471
+    },
+    {
+      "estimate_mean": 0.038084179687500004,
+      "n": 25600,
+      "rmse": 0.0011948812568602927,
+      "theory_se": 0.0011979574207047355
+    }
+  ],
+  "monthly_e_to_u_peak": {
+    "month": "2020-04-01",
+    "value": 0.11237582648219563
+  },
+  "months_skipped_total": 3,
+  "periods": [
+    {
+      "empty months skipped": 0,
+      "first month": "1990-02",
+      "last month": "2019-12",
+      "months used": 359,
+      "period": "Normal years (1990-2019)"
+    },
+    {
+      "empty months skipped": 0,
+      "first month": "2020-01",
+      "last month": "2021-12",
+      "months used": 24,
+      "period": "COVID shock (2020-2021)"
+    },
+    {
+      "empty months skipped": 2,
+      "first month": "2022-01",
+      "last month": "2026-10",
+      "months used": 56,
+      "period": "Recovery (2022-latest)"
+    }
+  ],
+  "pi_u_normal": 0.03790486494752474,
+  "pmf_month": "2026-10-01",
+  "pmf_real": {
+    "E": 0.5934917767572783,
+    "N": 0.38086998788459164,
+    "U": 0.02563823535813002
+  },
+  "q_job_loss": 0.013510567325479719,
+  "reproducible": true,
+  "seed": 8515,
+  "sensitivity": [
+    {
+      "factor": 0.8,
+      "pi_E": 0.6278344742030288,
+      "pi_N": 0.33804040159871535,
+      "pi_U": 0.03412512419825582,
+      "probability": 0.010808453860383775,
+      "unemployment_rate": 0.051551672157443246
+    },
+    {
+      "factor": 0.9,
+      "pi_E": 0.622324118552678,
+      "pi_N": 0.34164429992623896,
+      "pi_U": 0.036031581521083024,
+      "probability": 0.012159510592931747,
+      "unemployment_rate": 0.05472965680565401
+    },
+    {
+      "factor": 1.0,
+      "pi_E": 0.6169096475388243,
+      "pi_N": 0.3451854875136511,
+      "pi_U": 0.03790486494752474,
+      "probability": 0.013510567325479719,
+      "unemployment_rate": 0.05788641550352772
+    },
+    {
+      "factor": 1.1,
+      "pi_E": 0.6115885800430816,
+      "pi_N": 0.34866558706898987,
+      "pi_U": 0.03974583288792856,
+      "probability": 0.014861624058027692,
+      "unemployment_rate": 0.06102216019735851
+    },
+    {
+      "factor": 1.2,
+      "pi_E": 0.606358519817181,
+      "pi_N": 0.3520861657932999,
+      "pi_U": 0.04155531438951914,
+      "probability": 0.01621268079057566,
+      "unemployment_rate": 0.06413710002102223
+    }
+  ],
+  "simulated_duration_mean": 2.1647,
+  "spread_table": [
+    {
+      "E": 3018.7353545026513,
+      "Var": 5827084.219840228,
+      "random variable": "Y = income (USD)",
+      "sigma": 2413.9354216383313
+    },
+    {
+      "E": 0.02563823535813002,
+      "Var": 0.02498091624585115,
+      "random variable": "1{X = U} (Bernoulli)",
+      "sigma": 0.15805352335791553
+    },
+    {
+      "E": 2.1761373728417377,
+      "Var": 2.5594364926368023,
+      "random variable": "T = months unemployed (Geometric)",
+      "sigma": 1.5998238942573655
+    }
+  ],
+  "stationary": [
+    {
+      "k": 1,
+      "methods differ by": 2.7755575615628914e-16,
+      "months to 1%": 42,
+      "period": "Normal years (1990-2019)",
+      "pi_E": 0.6169096475388243,
+      "pi_N": 0.3451854875136511,
+      "pi_U": 0.03790486494752474,
+      "regular": true,
+      "|lambda_2|": 0.9054810225367533
+    },
+    {
+      "k": 1,
+      "methods differ by": 5.551115123125783e-16,
+      "months to 1%": 40,
+      "period": "COVID shock (2020-2021)",
+      "pi_E": 0.5729862245717185,
+      "pi_N": 0.3855379360744972,
+      "pi_U": 0.041475839353784225,
+      "regular": true,
+      "|lambda_2|": 0.9017550838459432
+    },
+    {
+      "k": 1,
+      "methods differ by": 1.6653345369377348e-15,
+      "months to 1%": 45,
+      "period": "Recovery (2022-latest)",
+      "pi_E": 0.601933001246774,
+      "pi_N": 0.3735664590916187,
+      "pi_U": 0.024500539661607344,
+      "regular": true,
+      "|lambda_2|": 0.911626788534544
+    }
+  ],
+  "stay_after_streak": {
+    "1": 0.5485248965425177,
+    "2": 0.5444146994402531,
+    "3": 0.5426911041573536,
+    "4": 0.5535420098846787,
+    "5": 0.5535714285714286
+  },
+  "summary": [
+    {
+      "quantity": "Long-run unemployment, model (1990-2019)",
+      "story": "Learn",
+      "value": "5.79%"
+    },
+    {
+      "quantity": "Real average UNRATE (1990-2019)",
+      "story": "Learn",
+      "value": "5.84%"
+    },
+    {
+      "quantity": "April 2020 forecast with P_normal",
+      "story": "Break",
+      "value": "5.3%"
+    },
+    {
+      "quantity": "April 2020 real unemployment rate",
+      "story": "Break",
+      "value": "14.8%"
+    },
+    {
+      "quantity": "Peak monthly P(E\u2192U)",
+      "story": "Break",
+      "value": "11.24% (Apr 2020)"
+    },
+    {
+      "quantity": "Long-run unemployment, model (2022-latest)",
+      "story": "Recover",
+      "value": "3.91%"
+    },
+    {
+      "quantity": "Real average UNRATE (2022-latest)",
+      "story": "Recover",
+      "value": "3.94%"
+    },
+    {
+      "quantity": "Convergence speed |\u03bb\u2082| (normal)",
+      "story": "Theory",
+      "value": "0.905"
+    },
+    {
+      "quantity": "Months to get within 1% of \u03c0",
+      "story": "Theory",
+      "value": "42"
+    },
+    {
+      "quantity": "Expected unemployment spell E[T]",
+      "story": "Theory",
+      "value": "2.18 months"
+    },
+    {
+      "quantity": "Fair insurance premium c*",
+      "story": "Theory",
+      "value": "$57.34/month"
+    }
+  ],
+  "uempmean_normal_weeks": 21.388857938718665
+}

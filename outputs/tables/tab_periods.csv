@@ -1,0 +1,4 @@
+period,first month,last month,months used,empty months skipped
+Normal years (1990-2019),1990-02,2019-12,359,0
+COVID shock (2020-2021),2020-01,2021-12,24,0
+Recovery (2022-latest),2022-01,2026-10,56,2
