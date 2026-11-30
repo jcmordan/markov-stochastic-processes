@@ -42,7 +42,7 @@ def save_figure(fig: Figure, name: str, folder: Path = FIGURES_DIR) -> tuple[Pat
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     pdf_path, png_path = folder / f"{name}.pdf", folder / f"{name}.png"
-    fig.savefig(pdf_path, bbox_inches="tight")
+    fig.savefig(pdf_path, bbox_inches="tight", metadata={"CreationDate": None})  # same input -> same file
     fig.savefig(png_path, dpi=PNG_DPI, bbox_inches="tight")
     return pdf_path, png_path
 
