@@ -1,0 +1,78 @@
+% Proyecto Final 1 -- Cadenas de Markov en el mercado laboral de EE. UU. (UASD, EST-8515, grupo Neural Minds #5)
+% Spanish translation of main.tex. Build with:  python -m markov_labor.report   (or: latexmk -pdf main_es.tex)
+% Every number comes from generated/numbers_es.tex (built from outputs/results.json).
+% The figures are shared with the English paper, so their labels are in English.
+\documentclass[conference,10pt]{IEEEtran}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-nodecimaldot,es-tabla,es-noshorthands]{babel}
+\usepackage{amsmath}
+\usepackage{newtxtext,newtxmath} % Times, the standard IEEE font
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{xspace}
+\usepackage{cite}
+\usepackage{array}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{../../outputs/figures/}}
+% Allow up to two wide figures on top of a page, so figures stay near their text.
+\setcounter{dbltopnumber}{2}
+\setcounter{topnumber}{2}
+\setcounter{totalnumber}{4}
+\renewcommand{\dbltopfraction}{0.85}
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\textfraction}{0.10}
+\renewcommand{\floatpagefraction}{0.75}
+\renewcommand{\dblfloatpagefraction}{0.75}
+\definecolor{coverblue}{HTML}{2E3A8C}
+\newcommand{\topic}[1]{\textbf{[Tema #1]}\xspace}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\addto\captionsspanish{\renewcommand{\figurename}{Fig.}}
+\renewcommand{\IEEEkeywordsname}{Palabras clave}
+\input{generated/numbers_es.tex}
+
+\begin{document}
+
+\input{sections_es/00_cover}
+
+\title{Cadenas de Markov en el mercado laboral\\ de EE.\,UU.: aprender, romper y recuperar}
+
+\author{\IEEEauthorblockN{Jhonatan Inoa Otero, Juan Carlos Mordan, Rafael Guitian Terrero,\\
+Marvin de la Cruz, Jesus Adalberto Rivera Mart\'inez}
+\IEEEauthorblockA{Grupo Neural Minds (\#5) -- Maestría en Ciencia de Datos e Inteligencia Artificial\\
+Universidad Aut\'onoma de Santo Domingo (UASD), Santo Domingo, República Dominicana}}
+
+\maketitle
+
+\begin{abstract}
+Cada mes, cada adulto en los Estados Unidos está empleado (E), desempleado (U) o fuera de la fuerza laboral (N).
+Modelamos los movimientos entre estos tres estados como una cadena de Markov de tiempo discreto, con los flujos
+oficiales de la fuerza laboral del Bureau of Labor Statistics (\RDataFirst--\RDataLast). Estimamos la matriz de
+transición por máxima verosimilitud para tres períodos: años normales (1990--2019), el choque de la COVID
+(2020--2021) y la recuperación (2022--2026). Con las reglas de los años normales, la cadena predice una tasa de
+desempleo de largo plazo de \RModelRateNormal, muy cerca del promedio real de \RRealRateNormal. Las mismas reglas
+predijeron \RAprilForecast para abril de 2020, mientras que la tasa real fue \RAprilActual: la COVID rompió el
+supuesto de que las reglas son iguales todos los meses. Con las reglas de la recuperación, el modelo da
+\RModelRateRecovery frente a un valor real de \RRealRateRecovery. En el camino aplicamos los 20 temas del curso
+(variables aleatorias, esperanza, distribuciones conjuntas, el TLC y la LGN, álgebra lineal y cadenas de Markov) y
+comprobamos cada resultado matricial con simulaciones de Monte Carlo con semilla fija.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Cadenas de Markov, distribución estacionaria, flujos del mercado laboral, simulación de Monte Carlo, variables aleatorias.
+\end{IEEEkeywords}
+
+\input{sections_es/01_introduction}
+\input{sections_es/02_theory}
+\input{sections_es/03_model}
+\input{sections_es/04_design}
+\input{sections_es/05_results}
+\input{sections_es/06_conclusions}
+\input{sections_es/07_references}
+
+\end{document}

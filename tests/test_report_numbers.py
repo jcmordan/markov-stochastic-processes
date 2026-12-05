@@ -25,6 +25,27 @@ def test_formatters(func, value, expected):
     assert func(value) == expected
 
 
+@pytest.mark.parametrize("iso, expected", [
+    ("2020-04-01", "abril de 2020"),
+    ("1990-02-01", "febrero de 1990"),
+    ("2026-12-01", "diciembre de 2026"),
+])
+def test_month_name_in_spanish(iso, expected):
+    assert nb.month_name(iso, lang="es") == expected
+
+
+def test_unknown_language_is_rejected():
+    with pytest.raises(ValueError, match="language"):
+        nb.month_name("2020-04-01", lang="fr")
+
+
+def test_spanish_numbers_have_the_same_names_and_spanish_months(numbers):
+    spanish = nb.build_numbers(nb.load_results(), lang="es")
+    assert spanish.keys() == numbers.keys()
+    assert spanish["RModelRateNormal"] == numbers["RModelRateNormal"]
+    assert " de " in spanish["RDataFirst"] and spanish["RDataFirst"] != numbers["RDataFirst"]
+
+
 def test_all_names_are_valid_latex_macros(numbers):
     assert numbers
     assert all(re.fullmatch(r"R[A-Za-z]+", name) for name in numbers)

@@ -18,6 +18,15 @@ from markov_labor.exports import RESULTS_PATH
 PERIOD_KEYS: tuple[str, ...] = ("normal", "covid", "recovery")
 MACRO_NAME = re.compile(r"^R[A-Za-z]+$")
 LETTERS = "ABCDE"  # LaTeX macro names cannot contain digits
+LANGUAGES: tuple[str, ...] = ("en", "es")
+SPANISH_MONTHS: tuple[str, ...] = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio",
+                                   "agosto", "septiembre", "octubre", "noviembre", "diciembre")
+
+
+def check_language(lang: str) -> None:
+    """Fail fast on a language we have no texts for."""
+    if lang not in LANGUAGES:
+        raise ValueError(f"Unknown language {lang!r}; use one of {LANGUAGES}.")
 
 
 # ---------------------------------------------------------------------------
@@ -49,9 +58,13 @@ def sci(value: float, digits: int = 1) -> str:
     return f"{value:.{digits}e}"
 
 
-def month_name(iso_date: str) -> str:
-    """'2020-04-01' -> 'April 2020'."""
-    return f"{pd.Timestamp(iso_date):%B %Y}"
+def month_name(iso_date: str, lang: str = "en") -> str:
+    """'2020-04-01' -> 'April 2020' (en) or 'abril de 2020' (es). No system locale needed."""
+    check_language(lang)
+    when = pd.Timestamp(iso_date)
+    if lang == "es":
+        return f"{SPANISH_MONTHS[when.month - 1]} de {when.year}"
+    return f"{when:%B %Y}"
 
 
 def load_results(path: Path = RESULTS_PATH) -> dict[str, Any]:
@@ -71,7 +84,7 @@ def _by_period(records: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
     return dict(zip(PERIOD_KEYS, records))
 
 
-def _model_numbers(r: dict[str, Any]) -> dict[str, str]:
+def _model_numbers(r: dict[str, Any], lang: str) -> dict[str, str]:
     out: dict[str, str] = {}
     stationary = _by_period(r["stationary"])
     long_run = _by_period(r["long_run_vs_real"])
@@ -90,25 +103,25 @@ def _model_numbers(r: dict[str, Any]) -> dict[str, str]:
         out[f"RRateDiff{name}"] = f"{long_run[key]['difference (pp)']:+.2f}"
         out[f"RMonths{name}"] = str(periods[key]["months used"])
         out[f"RSkipped{name}"] = str(periods[key]["empty months skipped"])
-        out[f"RFirst{name}"] = month_name(periods[key]["first month"] + "-01")
-        out[f"RLast{name}"] = month_name(periods[key]["last month"] + "-01")
+        out[f"RFirst{name}"] = month_name(periods[key]["first month"] + "-01", lang)
+        out[f"RLast{name}"] = month_name(periods[key]["last month"] + "-01", lang)
     eigen = r["eigenvalues_normal"]
     out["RLambdaThreeNormal"] = num(eigen[2], 3)
     return out
 
 
-def _story_numbers(r: dict[str, Any]) -> dict[str, str]:
+def _story_numbers(r: dict[str, Any], lang: str) -> dict[str, str]:
     sens = r["sensitivity"]
     peak = r["monthly_e_to_u_peak"]
     return {
-        "RDataFirst": month_name(r["data_first_month"]),
-        "RDataLast": month_name(r["data_last_month"]),
+        "RDataFirst": month_name(r["data_first_month"], lang),
+        "RDataLast": month_name(r["data_last_month"], lang),
         "RMonthsSkippedTotal": str(r["months_skipped_total"]),
         **{f"RGap{s}": signed_pct(r["flow_stock_median_gap"][s]) for s in STATES},
         "RAprilForecast": pct(r["covid_april_2020"]["forecast"], 1),
         "RAprilActual": pct(r["covid_april_2020"]["actual"], 1),
         "RPeakEU": pct(peak["value"]),
-        "RPeakMonth": month_name(peak["month"]),
+        "RPeakMonth": month_name(peak["month"], lang),
         "RSensLow": pct(sens[0]["unemployment_rate"]),
         "RSensBase": pct(sens[len(sens) // 2]["unemployment_rate"]),
         "RSensHigh": pct(sens[-1]["unemployment_rate"]),
@@ -118,11 +131,11 @@ def _story_numbers(r: dict[str, Any]) -> dict[str, str]:
     }
 
 
-def _random_variable_numbers(r: dict[str, Any]) -> dict[str, str]:
+def _random_variable_numbers(r: dict[str, Any], lang: str) -> dict[str, str]:
     spread = r["spread_table"]
     jensen = r["jensen_cap6"]
     return {
-        "RPmfMonth": month_name(r["pmf_month"]),
+        "RPmfMonth": month_name(r["pmf_month"], lang),
         **{f"RPmf{s}": pct(r["pmf_real"][s]) for s in STATES},
         "RIncomeE": money(r["income_expectation"]),
         "RIncomeSample": money(r["income_sample_mean_100k"]),
@@ -176,12 +189,16 @@ def _simulation_numbers(r: dict[str, Any]) -> dict[str, str]:
     return out
 
 
-def build_numbers(results: dict[str, Any]) -> dict[str, str]:
-    """All named numbers, formatted as plain text. Names are valid LaTeX macro names."""
+def build_numbers(results: dict[str, Any], lang: str = "en") -> dict[str, str]:
+    """All named numbers, formatted as plain text. Names are valid LaTeX macro names.
+
+    Only month names depend on the language; every other value is the same in both.
+    """
+    check_language(lang)
     numbers = {
-        **_model_numbers(results),
-        **_story_numbers(results),
-        **_random_variable_numbers(results),
+        **_model_numbers(results, lang),
+        **_story_numbers(results, lang),
+        **_random_variable_numbers(results, lang),
         **_simulation_numbers(results),
     }
     bad = [name for name in numbers if not MACRO_NAME.match(name)]

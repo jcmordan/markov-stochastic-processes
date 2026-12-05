@@ -1,0 +1,126 @@
+\section{Marco teórico}
+\label{sec:theory}
+
+Esta sección desarrolla los 20 temas del curso \cite{estrella2026,ross2019,grinstead1997,lipschutz2000} y conecta
+cada uno con nuestro caso. La Tabla~\ref{tab:topics} (Sección~\ref{sec:design}) indica dónde aparece cada tema en
+el código y en los resultados.
+
+\subsection{Fundamentos de variables aleatorias}
+\topic{1} Una \emph{variable aleatoria} es una función del espacio muestral a un conjunto de valores. Elegimos un
+adulto al azar en el mes $t$; $X_t$ es su estado laboral, con valores en $S=\{E,U,N\}$. Como un estado es una
+etiqueta y no un número, también usamos variables aleatorias \emph{numéricas} construidas a partir de $X_t$: el
+indicador $\mathbf{1}\{X_t=U\}$, el ingreso mensual $Y=g(X_t)$ y la duración del desempleo $T$.
+
+\topic{2} Una variable aleatoria finita se describe con su \emph{función de masa de probabilidad} (FMP)
+$p(x)=P(X=x)$, con $p(x)\ge 0$ y $\sum_x p(x)=1$. A partir de los datos de existencias, la FMP de $X_t$ en
+\RPmfMonth es $P(E)=\RPmfE$, $P(U)=\RPmfU$ y $P(N)=\RPmfN$.
+
+\topic{3} La \emph{esperanza} de una variable aleatoria finita es $\E[V]=\sum_x v(x)\,p(x)$.
+\emph{(3a) Esperanza y juegos de azar.} Una apuesta es \emph{justa} cuando la ganancia esperada es cero; la
+\emph{ventaja esperada} es la ganancia esperada de una de las partes. Vemos el seguro de desempleo como una
+apuesta: un trabajador empleado paga una prima $c$ por mes y recibe un beneficio total $B$ si pierde su empleo el
+próximo mes, lo que ocurre con probabilidad $q=P_{EU}$. La ganancia esperada del trabajador es $q B - c$, así que
+la prima justa es
+\begin{equation}
+c^{*} = q\,B.
+\label{eq:fair}
+\end{equation}
+Cualquier prima mayor que $c^{*}$ da a la aseguradora una ventaja esperada positiva, como la ventaja de la casa en
+un casino.
+\emph{(3b) Media y esperanza.} La esperanza es una propiedad del modelo; la \emph{media muestral}
+$\bar V_n=\frac1n\sum_{k=1}^n V_k$ es una propiedad de los datos. La media muestral es aleatoria; se acerca a
+$\E[V]$ solo cuando $n$ es grande (Tema 12).
+
+\topic{4} La \emph{varianza} $\Var(V)=\E[(V-\E[V])^2]=\E[V^2]-\E[V]^2$ mide la dispersión, y la
+\emph{desviación estándar} $\sigma=\sqrt{\Var(V)}$ tiene las unidades de $V$. Para el indicador de desempleo,
+una variable de Bernoulli con $p=P(U)$, $\E=p$ y $\Var=p(1-p)$.
+
+\subsection{Variables multivariadas, transformaciones y tipos}
+\topic{5} La \emph{distribución conjunta} de $(X_t,X_{t+1})$ es $p(i,j)=P(X_t=i,X_{t+1}=j)$. La estimamos
+dividiendo los conteos de flujos entre su total. Las \emph{marginales} son las sumas por fila y por columna:
+$p_X(i)=\sum_j p(i,j)$, $p_Y(j)=\sum_i p(i,j)$. Para una cadena, $p(i,j)=\pi_i P_{ij}$.
+
+\topic{6} Dos variables discretas son \emph{independientes} si y solo si la conjunta se factoriza,
+$p(i,j)=p_X(i)\,p_Y(j)$ en todas las celdas. La independencia implica $\Cov(X,Y)=0$, pero $\Cov=0$ \emph{no}
+implica independencia: si $D$ es uniforme en $\{-1,0,1\}$ y $S=D^2$, entonces $\Cov(D,S)=\E[D^3]-\E[D]\E[D^2]=0$,
+aunque $S$ es una función de $D$. Probamos la independencia con la prueba chi-cuadrado de Pearson,
+$\chi^2=\sum_{i,j}(O_{ij}-E_{ij})^2/E_{ij}$ con $E_{ij}=n\,p_X(i)p_Y(j)$ y $(r-1)(c-1)$ grados de libertad, y
+reportamos la $V$ de Cram\'er, $V=\sqrt{\chi^2/(n\,(\min(r,c)-1))}$, un tamaño de efecto entre 0 y 1.
+
+\topic{7} Una \emph{función de una variable aleatoria} $Y=g(X)$ tiene esperanza $\E[g(X)]=\sum_x g(x)p(x)$. En
+general $\E[g(X)]\neq g(\E[X])$. Si $g$ es cóncava, la desigualdad de Jensen da $\E[g(X)]\le g(\E[X])$. Usamos
+ingresos mensuales ilustrativos $g(E)=\$5{,}000$, $g(U)=\$2{,}000$ (un beneficio típico) y $g(N)=\$0$, y el
+\emph{beneficio con tope} $g(T)=b\min(T,m)$, donde $b=\$2{,}000$ por mes y los beneficios terminan después de
+$m=6$ meses (unas 26 semanas, el máximo usual en los estados de EE.\,UU.). La función $\min(T,m)$ es cóncava.
+
+\topic{8} Una variable aleatoria discreta general puede tomar una cantidad numerable de valores. Si una persona
+desempleada sale de U cada mes con probabilidad $p=P_{UE}+P_{UN}$, independientemente del pasado (propiedad de
+Markov), el número de meses en U es \emph{geométrico}:
+\begin{equation}
+\begin{gathered}
+P(T=k)=(1-p)^{k-1}p,\quad k=1,2,\dots\\
+\E[T]=\frac1p,\qquad \Var(T)=\frac{1-p}{p^2}.
+\end{gathered}
+\label{eq:geom}
+\end{equation}
+
+\topic{9} Una variable aleatoria \emph{continua} tiene una densidad $f$ con $P(a<T\le b)=\int_a^b f$. La ley
+\emph{exponencial} $f(x)=\lambda e^{-\lambda x}$, $x\ge0$, es la versión continua de la geométrica: con
+$\lambda=-\ln(1-p)$, $P(T_{\text{exp}}>k)=e^{-\lambda k}=(1-p)^k=P(T>k)$ en cada mes entero, así que la geométrica
+es la exponencial redondeada hacia arriba. Ambas \emph{no tienen memoria}.
+
+\topic{10} La \emph{función de distribución acumulada} (FDA) $F(x)=P(X\le x)$ es no decreciente, continua por la
+derecha y va de 0 a 1. Para una variable discreta es una escalera con saltos $p(x)$; para una variable continua es
+suave con $F'=f$. Aquí $F_T(k)=1-(1-p)^k$ y $F_{\text{exp}}(x)=1-e^{-\lambda x}$.
+
+\subsection{Asintótica y aleatoriedad computacional}
+\topic{11} El \emph{teorema del límite central} (TLC) dice que, para variables i.i.d.\ con media $\mu$ y varianza
+$\sigma^2$, $\sqrt{n}(\bar V_n-\mu)/\sigma$ converge en distribución a $\mathcal N(0,1)$. Por eso los promedios de
+muchas personas se ven normales, con dispersión $\sigma/\sqrt n$, aunque el valor de cada persona sea muy
+asimétrico.
+
+\topic{12} La \emph{ley (débil) de los grandes números} (LGN) dice que $P(|\bar V_n-\mu|>\varepsilon)\to0$ para todo
+$\varepsilon>0$. Para una cadena de Markov regular se cumple una versión ergódica: la proporción de meses que una
+persona pasa en el estado $j$ converge a $\pi_j$ \cite{norris1997}. La LGN \emph{no} dice que una racha de mala
+suerte deba compensarse pronto (la \emph{falacia del jugador}). Los resultados viejos no se corrigen; se
+\emph{diluyen} entre muchos resultados nuevos.
+
+\topic{13} Las computadoras generan números \emph{pseudoaleatorios} con algoritmos deterministas. Usamos el
+generador PCG64 de NumPy \cite{oneill2014} con una semilla fija (\RSeed): la misma semilla da los mismos números,
+así que todo resultado es reproducible. Para sortear el próximo estado usamos el \emph{muestreo por transformada
+inversa}: sorteamos $u\sim\mathcal U(0,1)$ y elegimos el primer estado $j$ con $\sum_{k\le j}P_{ik}>u$.
+
+\subsection{Álgebra lineal para procesos estocásticos}
+\topic{14} Escribimos una distribución como un \emph{vector fila} $\pi=(\pi_E,\pi_U,\pi_N)$ y la dinámica como una
+\emph{matriz} $P=(P_{ij})$: filas = estado actual, columnas = próximo estado \cite{strang2016}.
+
+\topic{15} $P$ es una matriz \emph{cuadrada} de $3\times3$, así que tiene potencias $P^t$ (con $P^0=I$, la
+identidad) y valores propios. $(P^t)_{ij}$ es la probabilidad de ir de $i$ a $j$ en $t$ meses.
+
+\topic{16} La \emph{multiplicación de matrices} es $(AB)_{ij}=\sum_k A_{ik}B_{kj}$. La implementamos con tres
+ciclos y la comparamos con el operador optimizado \texttt{@} de NumPy.
+
+\topic{17} Un \emph{vector de probabilidad} cumple $\pi_i\ge0$ y $\sum_i\pi_i=1$. Una \emph{matriz estocástica}
+(por filas) cumple $P_{ij}\ge 0$ y $\sum_j P_{ij}=1$ en cada fila. El producto de dos matrices estocásticas es
+estocástico, y $\pi P$ es un vector de probabilidad. Como las computadoras redondean, verificamos las sumas con una
+tolerancia de $10^{-9}$.
+
+\subsection{Cadenas de Markov y estacionariedad}
+\topic{18} La \emph{matriz de transición} de una cadena de Markov reúne las probabilidades de
+\eqref{eq:markov}. Cada fila es la FMP condicional del próximo estado.
+
+\topic{19} La \emph{distribución de estados} $\pi^{(t)}_j=P(X_t=j)$ evoluciona según la ley de probabilidad total:
+\begin{equation}
+\pi^{(t+1)}=\pi^{(t)}P \quad\Longrightarrow\quad \pi^{(t)}=\pi^{(0)}P^{t}.
+\label{eq:evolution}
+\end{equation}
+
+\topic{20} Una cadena es \emph{regular} si alguna potencia $P^k$ tiene todas sus entradas estrictamente positivas.
+Entonces, por el teorema de Perron--Frobenius, existe una única \emph{distribución estacionaria} $\pi$ con
+\begin{equation}
+\pi P=\pi,\qquad \sum_j\pi_j=1,\qquad \pi_j>0,
+\label{eq:stationary}
+\end{equation}
+y $\pi^{(t)}\to\pi$ para \emph{todo} vector inicial $\pi^{(0)}$ \cite{grinstead1997,norris1997}. La velocidad de
+convergencia la fija el módulo del segundo valor propio más grande, $|\lambda_2|<1$: la distancia a $\pi$ se
+reduce aproximadamente como $|\lambda_2|^t$ \cite{levin2017}.

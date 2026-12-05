@@ -1,0 +1,72 @@
+\section{Formulación matemática del modelo}
+\label{sec:model}
+
+\subsection{Variables aleatorias y distribuciones}
+Para un período $\mathcal T$ (un conjunto de meses), sea $n_{ij}(t)$ el flujo publicado del estado $i$ en el mes
+$t-1$ al estado $j$ en el mes $t$. El modelo tiene:
+\begin{itemize}
+\item el proceso de estados $X_t\in\{E,U,N\}$ con distribución $\pi^{(t)}$ (Temas 1--2, 19);
+\item la matriz de transición $P$, constante dentro de $\mathcal T$ (Tema 18);
+\item variables derivadas: $\mathbf 1\{X_t=U\}\sim\text{Bernoulli}(\pi_U)$, el ingreso $Y=g(X_t)$ y la duración
+$T\sim\text{Geométrica}(p)$ con $p=1-P_{UU}$ (Temas 4, 7, 8).
+\end{itemize}
+
+% Wide figures of Section V are defined early so LaTeX can place them near their text.
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.70\textwidth]{fig20_convergence_starts.pdf}
+\caption{Tema 20: tres distribuciones iniciales distintas convergen al mismo $\pi_U$ estacionario (años normales).}
+\label{fig:convergence}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.70\textwidth]{fig_monthly_e_to_u.pdf}
+\caption{Estimación mensual de $P(E\to U)$, 1990--2026, con los tres períodos sombreados.}
+\label{fig:monthly}
+\end{figure*}
+
+\subsection{Estimación de $P$ por máxima verosimilitud}
+Si los movimientos de las $N_i=\sum_{t\in\mathcal T}\sum_j n_{ij}(t)$ personas que empiezan en el estado $i$ son
+independientes con probabilidades $P_{i\cdot}$, la verosimilitud es multinomial,
+$L(P)\propto\prod_{i,j}P_{ij}^{\,n_{ij}}$ con $n_{ij}=\sum_{t\in\mathcal T}n_{ij}(t)$. Al maximizar $\log L$ sujeto
+a $\sum_j P_{ij}=1$ (un multiplicador de Lagrange por fila) se obtienen los conteos normalizados por fila:
+\begin{equation}
+\hat P_{ij}=\frac{n_{ij}}{\sum_{k}n_{ik}}.
+\label{eq:mle}
+\end{equation}
+Cada fila de $\hat P$ es no negativa y suma uno, así que $\hat P$ es estocástica por construcción (Tema 17).
+También estimamos una matriz $\hat P_t$ por mes, solo con $n_{ij}(t)$, para ver si las reglas cambian con el
+tiempo.
+
+\subsection{Por qué usamos probabilidades y no conteos}
+Los flujos que salen de un estado son muy parecidos a las existencias de ese estado el mes anterior: la diferencia
+mediana es \RGapE para E, \RGapU para U y \RGapN para N, porque el BLS ajusta los flujos para que coincidan con las
+existencias \cite{frazis2005}. Aun así no son idénticos (hay personas que entran y salen de la población, y
+existencias y flujos se desestacionalizan por separado). Normalizar por fila elimina el nivel y conserva solo las
+\emph{probabilidades} de moverse. Para pronosticar, partimos de las proporciones reales de E, U y N en los datos de
+existencias y aplicamos \eqref{eq:evolution}. La tasa de desempleo de una distribución es
+$u(\pi)=\pi_U/(\pi_E+\pi_U)$.
+
+\subsection{Existencia y unicidad de $\pi$}
+Verificamos la regularidad directamente: para una cadena de $n$ estados basta probar las potencias
+$k\le(n-1)^2+1$ (cota de Wielandt), es decir, $k\le5$ para $n=3$. Cuando $P$ es regular, \eqref{eq:stationary}
+tiene exactamente una solución. La calculamos de dos formas independientes y exigimos que coincidan hasta
+$10^{-10}$:
+\begin{enumerate}
+\item \emph{Vector propio izquierdo:} resolvemos $P^{\top}v=v$ (un vector propio derecho de $P^{\top}$ para el
+valor propio 1) y escalamos $v$ para que sus entradas sumen uno.
+\item \emph{Sistema lineal:} $\pi(P-I)=0$ tiene una ecuación redundante; la reemplazamos por $\sum_j\pi_j=1$ y
+resolvemos el sistema de $3\times3$.
+\end{enumerate}
+
+\subsection{Métricas de convergencia}
+Medimos la distancia entre $\pi^{(t)}$ y $\pi$ con la distancia de variación total
+$d_{TV}(\pi^{(t)},\pi)=\tfrac12\sum_j|\pi^{(t)}_j-\pi_j|$. El \emph{tiempo de mezcla} $t_{\text{mix}}(\varepsilon)$
+es el primer $t$ con $\max_i d_{TV}\big((P^t)_{i\cdot},\pi\big)<\varepsilon$, es decir, la cadena ya olvidó
+cualquier estado inicial \cite{levin2017}. Usamos $\varepsilon=0.01$.
+
+\subsection{Análisis de sensibilidad}
+Para ver cuánto depende el largo plazo de una sola probabilidad, multiplicamos $P_{EU}$ por un factor $f$ y
+pasamos la diferencia a la diagonal, $P_{EE}\leftarrow P_{EE}-(f-1)P_{EU}$, para que la fila siga siendo
+estocástica. Luego recalculamos $\pi$ y $u(\pi)$ para $f\in\{0.8,0.9,1,1.1,1.2\}$.

@@ -1,0 +1,77 @@
+\section{Introducción y planteamiento del problema}
+\label{sec:intro}
+
+La tasa de desempleo es uno de los números más observados de la economía, pero es solo una fotografía. Detrás de
+ella, millones de personas se mueven cada mes: algunas encuentran empleo, otras lo pierden y otras dejan de buscar
+o empiezan a buscar trabajo. Los economistas laborales estudian estos \emph{flujos} porque explican por qué el
+desempleo sube o baja \cite{shimer2012,fujita2009,elsby2015}. Este artículo plantea una pregunta sencilla:
+\emph{si conocemos las probabilidades mensuales de pasar de un estado laboral a otro, ¿qué tan bien podemos
+describir y predecir el mercado laboral?}
+
+\subsection{El fenómeno real y los datos}
+La Oficina del Censo de EE.\,UU. entrevista cada mes a unos 60,000 hogares para el Bureau of Labor Statistics
+(BLS) en la Current Population Survey (CPS). Cada adulto (de 16 años o más) se clasifica en uno de tres estados
+(usamos las letras de sus nombres en inglés):
+\begin{itemize}
+\item \textbf{E -- Empleado:} la persona tiene un empleo.
+\item \textbf{U -- Desempleado:} no tiene empleo, pero está disponible y lo busca.
+\item \textbf{N -- Fuera de la fuerza laboral:} no tiene empleo y no lo busca (estudiantes, jubilados,
+cuidadores).
+\end{itemize}
+Los hogares permanecen varios meses en la encuesta, así que cerca de tres de cada cuatro personas entrevistadas este
+mes también fueron entrevistadas el mes anterior. El BLS empareja a estas personas y publica los \emph{flujos de
+estado de la fuerza laboral}: el número de personas (en miles, desestacionalizado) que estaban en el estado $i$ el
+mes pasado y están en el estado $j$ este mes \cite{bls_flows,frazis2005}. Descargamos las nueve series de flujos
+y cinco series de control desde FRED \cite{fred} (Tabla~\ref{tab:series}). Los datos van de \RDataFirst a
+\RDataLast. Tres meses no tienen datos de flujos (enero de 1990, y octubre--noviembre de 2025, cuando un cierre
+del gobierno detuvo la encuesta); los omitimos y nunca los rellenamos con estimaciones.
+
+\begin{table}[t]
+\centering
+\caption{Series de FRED usadas en este estudio (mensuales; flujos y existencias en miles de personas)}
+\label{tab:series}
+\footnotesize
+\begin{tabular}{@{}l l@{}}
+\toprule
+\textbf{Serie} & \textbf{Significado}\\
+\midrule
+\texttt{LNS17000000} & Flujo E $\to$ E \\
+\texttt{LNS17100000}, \texttt{LNS17200000} & Flujos U $\to$ E, N $\to$ E \\
+\texttt{LNS17400000}, \texttt{LNS17500000} & Flujos E $\to$ U, U $\to$ U \\
+\texttt{LNS17600000} & Flujo N $\to$ U \\
+\texttt{LNS17800000}, \texttt{LNS17900000} & Flujos E $\to$ N, U $\to$ N \\
+\texttt{LNS18000000} & Flujo N $\to$ N \\
+\texttt{CE16OV}, \texttt{UNEMPLOY} & Existencias de E y U \\
+\texttt{LNS15000000} & Existencias de N \\
+\texttt{UNRATE} & Tasa de desempleo (\%) \\
+\texttt{UEMPMEAN} & Semanas promedio en desempleo \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Espacio de estados y supuesto de Markov}
+Nuestro espacio de estados es $S=\{E,U,N\}$. Modelamos el estado de un adulto al azar como una sucesión de
+variables aleatorias $X_0, X_1, X_2, \dots$, una por mes. El \emph{supuesto de Markov} dice que el próximo estado
+depende solo del estado actual:
+\begin{equation}
+\begin{aligned}
+P(X_{t+1}=j &\mid X_t=i, X_{t-1}, \dots, X_0)\\
+&= P(X_{t+1}=j \mid X_t=i) = P_{ij}.
+\end{aligned}
+\label{eq:markov}
+\end{equation}
+Es una simplificación fuerte pero útil. Es razonable para un primer modelo porque (1) los flujos se publican
+exactamente como movimientos de un mes entre los tres estados, (2) la mayor parte de la información sobre el
+próximo mes de una persona está en su estado actual (un trabajador muy probablemente sigue empleado; un
+desempleado tiene una alta probabilidad de moverse), y (3) el resultado es una pequeña matriz de $3\times 3$ que
+podemos estudiar con álgebra lineal exacta. También suponemos \emph{homogeneidad en el tiempo}: $P$ es la misma
+todos los meses dentro de un período. Un objetivo principal de este artículo es mostrar cuándo funcionan estos
+supuestos y cuándo fallan.
+
+\subsection{La historia: aprender, romper, recuperar}
+Estimamos una matriz para cada uno de tres períodos: \textbf{años normales} (\RFirstNormal--\RLastNormal,
+\RMonthsNormal meses), el \textbf{choque de la COVID} (\RFirstCovid--\RLastCovid) y la \textbf{recuperación}
+(\RFirstRecovery--\RLastRecovery). \emph{Aprendemos} las reglas de los años normales, vemos cómo la COVID las
+\emph{rompe} y vemos al mercado \emph{recuperarse} con reglas nuevas. Todo el código es abierto y reproducible: un
+paquete modular de Python, un cuaderno de Google Colab y 188 pruebas automáticas.\footnote{%
+\url{https://github.com/jcmordan/markov-stochastic-processes}}

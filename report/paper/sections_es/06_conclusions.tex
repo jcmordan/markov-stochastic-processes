@@ -1,0 +1,33 @@
+\section{Conclusiones e implicaciones para la IA y la ciencia de datos}
+\label{sec:conclusions}
+
+Una cadena de Markov de tres estados, estimada con una simple normalización por filas de los flujos oficiales,
+describe sorprendentemente bien el mercado laboral de EE.\,UU. en tiempos estables: la tasa de desempleo de largo
+plazo de los años normales (\RModelRateNormal) y de la recuperación (\RModelRateRecovery) coincide con los
+promedios reales (\RRealRateNormal y \RRealRateRecovery) con una diferencia de pocas centésimas de punto
+porcentual. El álgebra lineal explica \emph{por qué}: las matrices son regulares, así que existe una única
+distribución estacionaria, todo inicio converge a ella y el segundo valor propio (\RLambdaNormal) indica qué tan
+rápido. El mismo modelo también muestra sus límites: la COVID rompió el supuesto de homogeneidad en el tiempo y el
+pronóstico falló el pico de abril de 2020 por unos diez puntos, y la falta de memoria subestima cuánto dura el
+desempleo. Cada resultado exacto fue confirmado con simulaciones con semilla fija, que se comportan como predicen
+la LGN y el TLC, con un error de Monte Carlo que baja como $1/\sqrt n$.
+
+\textbf{Implicaciones para la IA y la ciencia de datos.}
+\begin{itemize}
+\item \emph{Modelos secuenciales.} Las cadenas de Markov son la base de los modelos ocultos de Markov para voz y
+series de tiempo \cite{rabiner1989} y de los modelos de lenguaje de $n$-gramas; nuestro resultado de la COVID es un
+pequeño ejemplo de \emph{cambio de distribución} (\emph{distribution shift}), un problema central al poner en
+producción cualquier modelo entrenado con el pasado.
+\item \emph{Distribuciones estacionarias en algoritmos.} PageRank ordena páginas web según la distribución
+estacionaria de un navegante aleatorio \cite{page1999}, y Monte Carlo por cadenas de Markov (MCMC) construye
+cadenas cuya distribución estacionaria es la distribución posterior que queremos muestrear; el tiempo de mezcla que
+medimos es la misma cantidad que decide cuánto tiempo debe correr MCMC \cite{levin2017}.
+\item \emph{Decisiones y riesgo.} El aprendizaje por refuerzo modela el mundo como un proceso de decisión de Markov
+\cite{sutton2018}, y los modelos de riesgo de crédito usan matrices de transición de calificaciones de la misma
+forma en que usamos los estados laborales; nuestros análisis de prima justa y de sensibilidad son versiones
+sencillas de la valoración de riesgos.
+\end{itemize}
+
+\textbf{Trabajo futuro.} Estimar matrices $P_t$ que varían en el tiempo con covariables, agregar estados de
+duración para capturar memoria y usar cadenas con cambio de régimen que puedan pasar entre reglas ``normales'' y
+reglas ``de crisis''.
