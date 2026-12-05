@@ -43,6 +43,9 @@ Follow one person for many months. The **share of months in U** gets closer to �
 **What the LLN does NOT say:** that a bad streak must be "paid back" soon (gambler's fallacy). After 1, 3 or 5 months
 unemployed in a row, the chance to stay unemployed is still P(U→U). Old streaks are not compensated; they are just
 **diluted** by many new months.
+
+**Class method — Z test for a proportion:** after a streak of k months, H0: P(stay in U) = P(U→U).
+Z = (p̂ − p₀)/√(p₀(1 − p₀)/n), reject if |Z| > 1.96. Not rejecting means: no "compensation".
 """
 
 T12_CODE = r"""
@@ -51,9 +54,16 @@ LONG = sim.simulate_paths(P_NORMAL, PI_NORMAL, 1, 200_000, sim.make_rng(SEED))[0
 save(plots.plot_running_average((LONG == U).astype(float), PI_U, "LLN: share of months unemployed -> π_U",
                                 "Share of months in U", target_label="π_U"), "fig12_lln")
 STREAKS = [1, 2, 3, 4, 5]
-stay = [sim.stay_probability_after_streak(LONG, U, k)[0] for k in STREAKS]
+streak_results = [sim.stay_probability_after_streak(LONG, U, k) for k in STREAKS]
+stay = [share for share, _ in streak_results]
 show_and_save(plots.plot_streaks(STREAKS, stay, P_NORMAL[U, U], "No compensation after a streak"), "fig12_no_compensation")
-record(lln_final_share=float((LONG == U).mean()), pi_u_normal=PI_U, stay_after_streak=dict(zip(map(str, STREAKS), stay)))
+streak_tests = {k: inf.z_test_proportion(share, P_NORMAL[U, U], cases) for k, (share, cases) in zip(STREAKS, streak_results)}
+display(pd.DataFrame([{"streak (months)": k, "cases n": cases, "stay share": share, "Z": streak_tests[k].statistic,
+                       "p-value": streak_tests[k].p_value, "decision": "reject" if streak_tests[k].reject else "do not reject"}
+                      for k, (share, cases) in zip(STREAKS, streak_results)]).round(4))
+record(lln_final_share=float((LONG == U).mean()), pi_u_normal=PI_U, stay_after_streak=dict(zip(map(str, STREAKS), stay)),
+       streak_z_tests={str(k): {"cases": cases, "z": streak_tests[k].statistic, "p_value": streak_tests[k].p_value,
+                                "reject": streak_tests[k].reject} for k, (_, cases) in zip(STREAKS, streak_results)})
 
 
 def lln_demo(months: int, seed: int) -> None:
@@ -74,6 +84,10 @@ T11_MD = r"""
 ## [Topic 11] Central Limit Theorem (CLT) ★
 Simulate **n people for 12 months**; for each group compute the average share of months unemployed. Repeat 1,000 times.
 One person: very skewed (most are never unemployed). As n grows, the averages look **Normal** and their spread falls like **σ/√n**.
+
+**Class methods:** the CLT is the reason the class formula **Z = (X̄ − μ)/(σ/√n)** works. And because the group averages are
+Normal, we can use the **χ² confidence interval for σ**: (n−1)s²/χ²_R < σ² < (n−1)s²/χ²_L, and check that the theory value
+σ₁/√100 falls inside.
 """
 
 T11_CODE = r"""
@@ -82,6 +96,16 @@ clt_rng = sim.make_rng(SEED)
 CLT = {n: sim.clt_sample_means(P_NORMAL, PI_NORMAL, n, 12, CLT_REPEATS, clt_rng) for n in (1, 10, 100)}
 show_and_save(plots.plot_clt(CLT, PI_U, "CLT: averages of n people become Normal"), "fig11_clt")
 record(clt={str(n): {"mean": m.mean(), "std": m.std()} for n, m in CLT.items()})
+
+S_100 = inf.sample_variance(CLT[100]) ** 0.5
+SIGMA_THEORY_100 = inf.sample_variance(CLT[1]) ** 0.5 / 100 ** 0.5
+clt_ci = inf.variance_confidence_interval(S_100, CLT_REPEATS, confidence=0.95)
+print(f"n = 100: s = {S_100:.5f}, chi2_L = {clt_ci.chi_left:.1f}, chi2_R = {clt_ci.chi_right:.1f} ({clt_ci.dof} degrees of freedom)")
+print(f"95% interval for sigma: {clt_ci.sd_low:.5f} < sigma < {clt_ci.sd_high:.5f}   theory sigma_1/sqrt(100) = {SIGMA_THEORY_100:.5f}"
+      f" -> {'inside' if clt_ci.contains_sd(SIGMA_THEORY_100) else 'outside'}")
+record(clt_sigma_interval={"s": S_100, "low": clt_ci.sd_low, "high": clt_ci.sd_high, "theory": SIGMA_THEORY_100,
+                           "chi_left": clt_ci.chi_left, "chi_right": clt_ci.chi_right, "dof": clt_ci.dof,
+                           "contains_theory": clt_ci.contains_sd(SIGMA_THEORY_100)})
 
 
 def clt_demo(n_people: int) -> None:
@@ -99,6 +123,7 @@ MC_MD = r"""
 ## Monte Carlo convergence
 Estimate the share unemployed after 12 months with **n simulated people**, 200 times. The error (RMSE) against the exact
 matrix answer π(0)P¹² falls like **1/√n**: 4× more people → 2× smaller error.
+The theory line is the class's standard error of a **Binomial proportion**, √(p q / n).
 """
 
 MC_CODE = r"""
@@ -191,6 +216,8 @@ T18_MD = r"""
 ## [Topic 18] Transition matrix ★
 **P[i, j] = (people who moved i → j) / (all people who started in i)**, summing the monthly flows of each period.
 This is the **maximum likelihood estimate**. We build three: Normal (1990–2019), COVID (2020–2021), Recovery (2022–latest).
+In the language of the class, each row is a **conditional probability** from the contingency table of flows:
+P(next = j | now = i) = P(now = i ∩ next = j) / P(now = i).
 """
 
 T18_CODE = r"""
@@ -213,6 +240,10 @@ T19_MD = r"""
 
 **Break:** start from the real distribution of **February 2020** and forecast with P_normal. In April 2020 reality jumped
 to ~15% unemployment; the model, which assumes **the same rules every month (time-homogeneity)**, could not see it.
+
+**Class method — Z test for a proportion (right tail):** if the normal rules still held, the April 2020 rate would be the
+forecast p₀. With a survey of about n = 60,000 people (conservative: one per interviewed household),
+H0: p ≤ p₀, Ha: p > p₀, Z = (p̂ − p₀)/√(p₀q₀/n).
 """
 
 T19_CODE = r"""
@@ -246,6 +277,11 @@ show_and_save(plots.plot_forecast_vs_actual(COVID_FORECAST, "COVID broke the rul
 april = COVID_FORECAST.loc["2020-04-01"]
 print(f"April 2020: forecast {april.predicted_rate:.1%} vs real {april.actual_rate:.1%}")
 record(covid_april_2020={"forecast": april.predicted_rate, "actual": april.actual_rate})
+SURVEY_N = 60_000
+z_april = inf.z_test_proportion(april.actual_rate, april.predicted_rate, SURVEY_N, tail="right")
+four_steps(f"p <= {april.predicted_rate:.4f} (normal rules)", f"p > {april.predicted_rate:.4f}", z_april)
+record(covid_z_test={"n": SURVEY_N, "z": z_april.statistic, "critical": z_april.critical, "p_value": z_april.p_value,
+                     "reject": z_april.reject})
 
 long_run = pd.DataFrame([{
     "period": m.period.label,

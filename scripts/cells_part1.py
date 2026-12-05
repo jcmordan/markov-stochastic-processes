@@ -112,6 +112,7 @@ from IPython.display import Markdown, display
 
 from markov_labor import SEED, STATE_NAMES, STATES
 from markov_labor import data, exports, linalg, markov, plots
+from markov_labor import inference as inf
 from markov_labor import random_vars as rv
 from markov_labor import simulation as sim
 
@@ -136,6 +137,16 @@ def save(fig, name: str) -> None:
 def show_and_save(fig, name: str) -> None:
     exports.save_figure(fig, name)
     show(fig)
+
+
+def four_steps(h0: str, ha: str, test, statistic: str = "Z") -> None:
+    # Print a hypothesis test the way the class does it: hypotheses, statistic, decision rule, conclusion.
+    rule = {"two": f"reject if |{statistic}| > {test.critical:.3f}", "right": f"reject if {statistic} > {test.critical:.3f}",
+            "left": f"reject if {statistic} < {test.critical:.3f}"}[test.tail]
+    print(f"Step 1: H0: {h0}   Ha: {ha}   (alpha = {test.alpha:.0%})")
+    print(f"Step 2: {statistic} = {test.statistic:,.3f}")
+    print(f"Step 3: {rule}   p-value = {test.p_value:.4g}")
+    print(f"Step 4: {'REJECT H0' if test.reject else 'do NOT reject H0'}")
 
 
 def record(**values) -> None:
@@ -279,6 +290,9 @@ T3B_MD = r"""
 **Expectation** E[Y] is a number from the model. **Mean** is the average of data we actually see.
 Y = monthly income by state (illustrative values: E = \$5,000, U = \$2,000, N = \$0).
 We sample n random adults: the sample mean gets close to E[Y] when n is large.
+
+**Class method — Z test for a mean (four steps):** is the sample mean consistent with E[Y]?
+H0: μ = E[Y], Z = (X̄ − μ)/(σ/√n), reject if |Z| > 1.96 (α = 5%).
 """
 
 T3B_CODE = r"""
@@ -294,6 +308,11 @@ big = income_sample(100_000, SEED)
 save(plots.plot_running_average(big, EY, "Sample mean of income vs E[Y]", "Monthly income (USD)"),
      "fig03b_mean_vs_expectation")
 record(income_expectation=EY, income_sample_mean_100k=float(big.mean()))
+SIGMA_Y = rv.standard_deviation(INCOME, PI_REAL)
+z_income = inf.z_test_mean(big.mean(), EY, SIGMA_Y, big.size)
+four_steps(f"mu = {EY:,.2f}", f"mu != {EY:,.2f}", z_income)
+record(income_z_test={"z": z_income.statistic, "critical": z_income.critical, "p_value": z_income.p_value,
+                      "reject": z_income.reject})
 
 
 def compare_mean(n: int, seed: int) -> None:
@@ -311,6 +330,9 @@ T4_MD = r"""
 <a id="t4"></a>
 ## [Topic 4] Variance and standard deviation
 Var(V) = E[(V − E[V])²] measures spread; σ = √Var has the same units as V.
+
+**Class methods:** from a sample we use **s² = Σ(x − x̄)²/(n − 1)** (unbiased estimator of σ²), and the
+**coefficient of variation CV = (s/x̄)·100** to compare spread relative to the mean.
 """
 
 T4_CODE = r"""
@@ -323,6 +345,12 @@ spread = pd.DataFrame([
 display(spread.round(4))
 exports.save_table(spread, "tab04_expectation_variance")
 record(spread_table=spread.to_dict("records"))
+
+S_SAMPLE = inf.sample_variance(big) ** 0.5
+CV_INCOME = inf.coefficient_of_variation(EY, SIGMA_Y)
+print(f"Sample of 100,000 adults: s = ${S_SAMPLE:,.2f} (n - 1) vs model sigma = ${SIGMA_Y:,.2f}")
+print(f"Coefficient of variation of income: CV = sigma / E[Y] x 100 = {CV_INCOME:.1f}%  (a very spread-out variable)")
+record(income_sample_sd=S_SAMPLE, income_cv=CV_INCOME)
 """
 
 PART2_MD = r"""
@@ -333,6 +361,12 @@ T5_MD = r"""
 <a id="t5"></a>
 ## [Topic 5] Joint distribution
 Joint PMF of (X_t, X_t+1) = flow counts of normal years divided by the total. Adding a row or a column gives a **marginal**.
+
+**Class methods — the contingency table:** the cells are **joint** probabilities, the totals are **marginal**
+probabilities, and dividing a cell by its row total gives the **conditional** probability
+P(B | A) = P(A ∩ B) / P(A), which is exactly the transition matrix P. The **multiplication rule**
+P(A ∩ B) = P(A)·P(B | A) rebuilds the joint table. **Bayes' theorem** answers the reverse question:
+if someone is unemployed now, where were they last month?
 """
 
 T5_CODE = r"""
@@ -345,6 +379,14 @@ display(joint_table.round(4))
 print("Marginal of X_t+1:", np.round(COL_M, 4))
 show_and_save(plots.plot_matrices({"Joint P(X_t, X_t+1)": JOINT, "Product of marginals": PRODUCT},
                                   "Joint distribution vs independence", fmt=".4f"), "fig05_joint_vs_product")
+
+CONDITIONAL = JOINT / ROW_M[:, None]  # P(B | A) = P(A and B) / P(A)
+print("Conditional table P(X_t+1 | X_t) = transition matrix P:", np.allclose(CONDITIONAL, P_NORMAL))
+print("Multiplication rule P(A and B) = P(A) P(B | A):", np.allclose(ROW_M[:, None] * CONDITIONAL, JOINT))
+BAYES_FROM_U = inf.bayes_posterior(PI_NORMAL, P_NORMAL, observed=U)
+display(Markdown("**Bayes:** P(last month = i | unemployed now) = π_i P(i→U) / Σ_k π_k P(k→U)"))
+display(pd.DataFrame({"last month": list(STATES), "probability": BAYES_FROM_U.round(4)}))
+record(bayes_from_u=dict(zip(STATES, BAYES_FROM_U)))
 """
 
 T6_MD = r"""
@@ -354,6 +396,10 @@ Independent ⇔ joint = product of marginals in **every** cell. Our table is far
 
 **Chi-square test.** Flows are in *thousands* over 30 years, so a test on them always says "dependent". We test a **simulated
 sample of n people** instead, and report **Cramér's V** (0 = independent, 1 = fully dependent), which does not grow with n.
+
+**Class method — four steps:** (1) H0: independent, Ha: dependent; (2) χ² statistic; (3) reject if χ² > critical
+value of the χ² table with (3−1)(3−1) = 4 degrees of freedom and α = 5%; (4) conclusion. With a huge n the
+**Type II error** β is almost 0 and any tiny effect is significant, so we also report the effect size.
 """
 
 T6_CODE = r"""
@@ -362,13 +408,17 @@ print(f"Largest relative gap between joint and product: {rv.max_independence_gap
 
 def chi_square_demo(n: int, seed: int) -> None:
     counts = rv.sample_joint_counts(JOINT, n, sim.make_rng(seed))
-    r = rv.chi_square_independence(counts)
-    decision = "reject independence" if r.p_value < 0.05 else "cannot reject independence"
-    print(f"n = {n:,}: chi2 = {r.statistic:,.1f}, dof = {r.dof}, p-value = {r.p_value:.2e}, Cramér's V = {r.cramers_v:.3f} -> {decision}")
+    four_steps("this month and next month are independent", "they are dependent",
+               inf.chi_square_independence_test(counts), statistic="chi2")
+    print(f"Effect size: Cramér's V = {rv.chi_square_independence(counts).cramers_v:.3f}")
 
 
-chi = rv.chi_square_independence(rv.sample_joint_counts(JOINT, 1_000, sim.make_rng(SEED)))
-record(independence_gap=rv.max_independence_gap(JOINT), chi2_n1000=chi.statistic, chi2_p_value=chi.p_value, cramers_v=chi.cramers_v)
+SAMPLE_1000 = rv.sample_joint_counts(JOINT, 1_000, sim.make_rng(SEED))
+chi = rv.chi_square_independence(SAMPLE_1000)
+chi_test = inf.chi_square_independence_test(SAMPLE_1000)
+four_steps("independent", "dependent", chi_test, statistic="chi2")
+record(independence_gap=rv.max_independence_gap(JOINT), chi2_n1000=chi.statistic, chi2_p_value=chi.p_value, cramers_v=chi.cramers_v,
+       chi2_critical=chi_test.critical, chi2_dof=chi.dof)
 widgets.interact(chi_square_demo,
                  n=widgets.SelectionSlider(options=[30, 100, 1_000, 10_000], value=1_000, description="n people"),
                  seed=widgets.IntText(SEED, description="Seed"));
@@ -422,6 +472,11 @@ Each month an unemployed person leaves U with probability **p = P(U→E) + P(U�
 **Why is the real average (UEMPMEAN) much longer?** (1) BLS measures people *still* unemployed, and long spells are
 over-represented in that group; (2) we count leaving to N as an exit; (3) in reality the chance of finding a job falls the
 longer you wait — but a Markov chain has **no memory**, so it cannot see this.
+
+**Class methods — Binomial and Poisson:** take 1,000 employed workers. Each one loses the job next month with
+probability q = P(E→U), independently, so the number who lose it is **X ~ Binomial(n = 1,000, q)**, with
+**E[X] = nq** and **Var(X) = nqq'**. With n large and q small the class rule says the **Poisson(λ = nq)** gives almost
+the same answer. We also check the simulated mean duration with a **Z test** against E[T] = 1/p.
 """
 
 T8_CODE = r"""
@@ -433,6 +488,19 @@ print(f"Simulated mean (20,000 people) = {DURATIONS.mean():.2f} months")
 print(f"Real average weeks unemployed (UEMPMEAN, 1990-2019) = {UEMPMEAN_NORMAL:.1f} weeks")
 record(exit_probability=P_EXIT, expected_duration_months=ET_MONTHS, expected_duration_weeks=rv.months_to_weeks(ET_MONTHS),
        simulated_duration_mean=float(DURATIONS.mean()), uempmean_normal_weeks=UEMPMEAN_NORMAL)
+
+z_duration = inf.z_test_mean(DURATIONS.mean(), ET_MONTHS, rv.geometric_variance(P_EXIT) ** 0.5, DURATIONS.size)
+four_steps(f"mu = 1/p = {ET_MONTHS:.4f}", f"mu != {ET_MONTHS:.4f}", z_duration)
+
+WORKERS, AT_LEAST = 1_000, 20
+LOSERS_MEAN, LOSERS_VAR = inf.binomial_mean(WORKERS, Q_JOB_LOSS), inf.binomial_variance(WORKERS, Q_JOB_LOSS)
+BINOM_TAIL = inf.binomial_at_least(AT_LEAST, WORKERS, Q_JOB_LOSS)
+POISSON_TAIL = inf.poisson_at_least(AT_LEAST, LOSERS_MEAN)
+print(f"\nJob losers among {WORKERS:,} workers: Binomial(n={WORKERS:,}, q={Q_JOB_LOSS:.4f})  E[X] = nq = {LOSERS_MEAN:.2f}  Var = nqq' = {LOSERS_VAR:.2f}")
+print(f"P(X >= {AT_LEAST}): Binomial {BINOM_TAIL:.4f}   Poisson(lambda = {LOSERS_MEAN:.2f}) {POISSON_TAIL:.4f}")
+record(duration_z_test={"z": z_duration.statistic, "p_value": z_duration.p_value, "reject": z_duration.reject},
+       job_losers={"workers": WORKERS, "at_least": AT_LEAST, "mean": LOSERS_MEAN, "variance": LOSERS_VAR,
+                   "binomial_tail": BINOM_TAIL, "poisson_tail": POISSON_TAIL})
 """
 
 T9_MD = r"""
@@ -440,6 +508,9 @@ T9_MD = r"""
 ## [Topic 9] Continuous random variables: Exponential duration
 If we measure time exactly (not in whole months), the waiting time is **Exponential(λ)** with λ = −ln(1 − p).
 Then P(T > k) is the same for both models at whole months: **the Geometric is the Exponential rounded up**.
+
+**Class method — the Normal distribution:** the job losers of Topic 8 can also be approximated by the
+**Normal curve** with μ = nq and σ = √(nqq'), using Z = (X − μ)/σ and the **continuity correction** (X ≥ 20 → X ≥ 19.5).
 """
 
 T9_CODE = r"""
@@ -451,12 +522,18 @@ print(f"P(T > 6 months): Geometric {1 - rv.geometric_cdf(6, P_EXIT):.4f} = Expon
 show_and_save(plots.plot_duration_models(K, rv.geometric_pmf(K, P_EXIT), X, rv.exponential_pdf(X, RATE), DURATIONS,
                                          "Unemployment duration: Geometric, Exponential, simulation"), "fig08_09_durations")
 record(exponential_rate=RATE, exponential_mean_months=rv.exponential_mean(RATE))
+
+normal_tail = inf.normal_approx_binomial(AT_LEAST, None, WORKERS, Q_JOB_LOSS)
+print(f"Normal approximation: Z = ({AT_LEAST} - 0.5 - {normal_tail.mean:.2f}) / {normal_tail.sd:.2f} = {normal_tail.z_low:.2f}"
+      f"  ->  P(X >= {AT_LEAST}) = {normal_tail.probability:.4f}  (exact Binomial {BINOM_TAIL:.4f})")
+record(job_losers_normal={"z": normal_tail.z_low, "sd": normal_tail.sd, "probability": normal_tail.probability})
 """
 
 T10_MD = r"""
 <a id="t10"></a>
 ## [Topic 10] Cumulative distribution function (CDF)
 F(x) = P(X ≤ x). For a discrete variable it is a **staircase**; for a continuous one it is a smooth curve. Both go from 0 to 1.
+The class's **cumulative Binomial table** is also a CDF: P(X ≥ 20) = 1 − F(19).
 """
 
 T10_CODE = r"""
@@ -470,6 +547,7 @@ show_and_save(plots.plot_cdfs({
     "Exponential (theory)": (x_months, rv.exponential_cdf(x_months, RATE), "default"),
     "Simulated (empirical)": (x_emp[x_emp <= 12], f_emp[x_emp <= 12], "steps-post")},
     "CDF of unemployment duration T", "Months x"), "fig10_cdf_duration")
+print(f"Cumulative Binomial: F(19) = P(X <= 19) = {1 - BINOM_TAIL:.4f}, so P(X >= 20) = 1 - F(19) = {BINOM_TAIL:.4f}")
 """
 
 CELLS_PART1 = [

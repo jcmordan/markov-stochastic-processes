@@ -53,7 +53,12 @@
     ]
   },
   "_meta": {
-    "generated_at": "2026-11-30T16:59:44Z"
+    "generated_at": "2026-12-05T19:59:27Z"
+  },
+  "bayes_from_u": {
+    "E": 0.2198873241825267,
+    "N": 0.23964248881550762,
+    "U": 0.5404701870019657
   },
   "checks": {
     "LLN: long-run share close to pi_U": true,
@@ -67,6 +72,8 @@
     "simulated duration close to 1/p": true,
     "two stationary methods agree": true
   },
+  "chi2_critical": 9.487729036781154,
+  "chi2_dof": 4,
   "chi2_n1000": 1093.7105788526942,
   "chi2_p_value": 1.747556644056723e-235,
   "clt": {
@@ -83,13 +90,35 @@
       "std": 0.009352747665199189
     }
   },
+  "clt_sigma_interval": {
+    "chi_left": 913.3009983021134,
+    "chi_right": 1088.4870677259353,
+    "contains_theory": true,
+    "dof": 999,
+    "high": 0.00978660930810388,
+    "low": 0.008964531148213488,
+    "s": 0.009357427549237456,
+    "theory": 0.0092468548041057
+  },
   "covid_april_2020": {
     "actual": 0.14771963729210527,
     "forecast": 0.052794729539683755
   },
+  "covid_z_test": {
+    "critical": 1.644853626951472,
+    "n": 60000,
+    "p_value": 0.0,
+    "reject": true,
+    "z": 103.97728455441346
+  },
   "cramers_v": 0.7394966459872195,
   "data_first_month": "1990-01-01",
   "data_last_month": "2026-10-01",
+  "duration_z_test": {
+    "p_value": 0.31199643912557506,
+    "reject": false,
+    "z": -1.0110417683323647
+  },
   "eigenvalues_normal": [
     0.999999999999999,
     0.9054810225367533,
@@ -108,12 +137,33 @@
     "U": -0.00022857142857146684
   },
   "generator": "PCG64",
+  "income_cv": 79.96512241584148,
   "income_expectation": 3018.7353545026513,
   "income_sample_mean_100k": 3019.46,
+  "income_sample_sd": 2413.864034239658,
+  "income_z_test": {
+    "critical": 1.959963984540054,
+    "p_value": 0.9243710405084569,
+    "reject": false,
+    "z": 0.0949292283159911
+  },
   "independence_gap": 13.200115303078107,
   "jensen_cap6": {
     "E_g_T": 4243.795474275197,
     "g_E_T": 4352.274745683475
+  },
+  "job_losers": {
+    "at_least": 20,
+    "binomial_tail": 0.05696791142402961,
+    "mean": 13.51056732547972,
+    "poisson_tail": 0.05822938242290201,
+    "variance": 13.328031896023399,
+    "workers": 1000
+  },
+  "job_losers_normal": {
+    "probability": 0.05044024982512885,
+    "sd": 3.650757715327518,
+    "z": 1.6405998813270888
   },
   "lln_final_share": 0.03745481272593637,
   "long_run_vs_real": [
@@ -311,6 +361,38 @@
     "3": 0.5426911041573536,
     "4": 0.5535420098846787,
     "5": 0.5535714285714286
+  },
+  "streak_z_tests": {
+    "1": {
+      "cases": 7491,
+      "p_value": 0.16185225185745078,
+      "reject": false,
+      "z": 1.3988690611557375
+    },
+    "2": {
+      "cases": 4109,
+      "p_value": 0.6119002317896501,
+      "reject": false,
+      "z": 0.5073628718073856
+    },
+    "3": {
+      "cases": 2237,
+      "p_value": 0.833061508482702,
+      "reject": false,
+      "z": 0.21077671578243784
+    },
+    "4": {
+      "cases": 1214,
+      "p_value": 0.3607648562187338,
+      "reject": false,
+      "z": 0.9139086345208497
+    },
+    "5": {
+      "cases": 672,
+      "p_value": 0.49556656825050116,
+      "reject": false,
+      "z": 0.6814819751706157
+    }
   },
   "summary": [
     {
