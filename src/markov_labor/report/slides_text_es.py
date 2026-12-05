@@ -125,7 +125,7 @@ negativas y suman uno.""",
             "bullets": [
                 "Ingreso Y = g(X): E $5,000 · U $2,000 · N $0 (ilustrativo)",
                 f"E[Y] = {n['RIncomeE']}, σ = {n['RIncomeSigma']}",
-                f"3b: media de 100,000 adultos simulados = {n['RIncomeSample']}: cerca de E[Y], no igual",
+                f"3b: media muestral {n['RIncomeSample']} · Z = {n['RZIncome']}, p = {n['RZIncomeP']} → no se rechaza H₀",
                 "3a: pagas c al mes y recibes B si pierdes el empleo el próximo mes",
                 "Bernoulli 1{X = U}: Var = p(1 − p)",
             ],
@@ -141,31 +141,36 @@ negativas y suman uno.""",
                     "ventaja de un casino.",
             "notes": f"""
 Tema 3: la esperanza es el promedio a largo plazo. Con nuestros ingresos ilustrativos, el ingreso mensual
-esperado es {n['RIncomeE']}. 3b: al simular 100,000 adultos, la media muestral es {n['RIncomeSample']}: cerca de la
-esperanza, pero no igual. 3a: vemos el seguro de desempleo como una apuesta. Un trabajador pierde el empleo el
+esperado es {n['RIncomeE']}. 3b: al simular 100,000 adultos, la media muestral es {n['RIncomeSample']}. ¿Es distinta de la
+esperanza? La prueba Z de la clase: H0 dice que mu es igual a E de Y; Z vale {n['RZIncome']}, dentro de más o menos
+{n['RZCritTwo']}, valor p {n['RZIncomeP']}, así que no rechazamos H0: la diferencia es error de muestreo. 3a: vemos el seguro de desempleo como una apuesta. Un trabajador pierde el empleo el
 próximo mes con probabilidad {n['RQJobLoss']}. Si el beneficio es {n['RPayout']}, la prima justa es q por B,
-{n['RFairPremium']} al mes. Tema 4: la varianza y la desviación estándar miden la dispersión.""",
+{n['RFairPremium']} al mes. Tema 4: la varianza y la desviación estándar miden la dispersión; el coeficiente de variación del ingreso es
+{n['RIncomeCV']}.""",
         },
         "joint": {
             "title": "Este mes y el próximo NO son independientes",
             "takeaway": "Esta dependencia es justo la información que usa una cadena de Markov",
             "tag": "Temas 5–6",
             "kpis": [
-                ("χ² (n = 1,000)", n["RChiSq"], f"p ≈ {n['RChiP']}"),
+                ("χ² (n = 1,000)", n["RChiSq"], f"crítico {n['RChiCritical']} (gl {n['RChiDof']})"),
                 ("V de Cramér", n["RCramersV"], "dependencia fuerte"),
                 ("Celda (U, U)", f"{n['RIndepGap']}×", "vs independencia"),
             ],
             "bullets": [
-                "Conjunta: P(X_t = i, X_t+1 = j), de la tabla de flujos",
+                f"Bayes: de los que están en U, {n['RBayesE']} eran E el mes anterior",
                 "Independientes ⇔ conjunta = producto de marginales",
             ],
             "cov_title": "Cov = 0 no implica independencia",
             "cov_text": "D ∈ {−1, 0, 1} y S = D²: Cov(D, S) = 0, pero S depende totalmente de D.",
-            "notes": """
-Tema 5: la distribución conjunta de este mes y el próximo sale de la tabla de flujos. Tema 6: si los dos meses
-fueran independientes, la tabla conjunta sería igual al producto de sus marginales. No lo es. La probabilidad
-de estar desempleado dos meses seguidos es unas 13 veces mayor de lo que predice la independencia. La prueba
-chi-cuadrado rechaza la independencia con fuerza. Y una advertencia: covarianza cero no significa
+            "notes": f"""
+Tema 5: la distribución conjunta de este mes y el próximo sale de la tabla de flujos. El teorema de Bayes la lee
+al revés: de las personas desempleadas este mes, {n['RBayesE']} estaban empleadas el mes anterior, {n['RBayesU']} ya
+estaban desempleadas y {n['RBayesN']} estaban fuera de la fuerza laboral. Tema 6: si los dos meses fueran
+independientes, la tabla conjunta sería igual al producto de sus marginales. No lo es. La probabilidad de estar
+desempleado dos meses seguidos es unas 13 veces mayor de lo que predice la independencia. La prueba chi-cuadrado
+en cuatro pasos: H0 es la independencia; chi-cuadrado vale {n['RChiSq']}; el valor crítico con {n['RChiDof']} grados de
+libertad es {n['RChiCritical']}; rechazamos H0. Y una advertencia: covarianza cero no significa
 independencia. Si D vale -1, 0 o 1 y S es D al cuadrado, su covarianza es cero, pero S depende totalmente de D.""",
         },
         "jensen": {
@@ -199,14 +204,17 @@ demo movemos el tope con un control deslizante.""",
                 ("λ", n["RExpRate"], "tasa exponencial"),
             ],
             "bullets": [
-                "Discreta: T ~ Geométrica(p)",
+                f"Discreta: T ~ Geométrica(p) · prueba Z de 1/p: p = {n['RZDurationP']}",
                 "Continua: Exponencial(λ), igual P(T > k) en meses enteros",
             ],
             "real_title": f"Realidad: {n['RUempmean']} semanas vs modelo {n['RETWeeks']}",
             "real_text": "El modelo no tiene memoria; en la realidad, encontrar empleo es más difícil con el tiempo.",
             "notes": f"""
 Tema 8: cada mes una persona desempleada sale del desempleo con probabilidad {n['RExitP']}. El número de meses
-es Geométrico, con media uno entre p, unos {n['RETMonths']} meses. Tema 9: si medimos el tiempo exacto, obtenemos la
+es Geométrico, con media uno entre p, unos {n['RETMonths']} meses; la prueba Z no rechaza esta media (valor p
+{n['RZDurationP']}). Con la ley Binomial, de {n['RLosersWorkers']} trabajadores, la probabilidad de que {n['RLosersAtLeast']} o más
+pierdan el empleo el próximo mes es {n['RLosersBinom']}; Poisson da {n['RLosersPoisson']} y la aproximación Normal
+{n['RLosersNormal']}. Tema 9: si medimos el tiempo exacto, obtenemos la
 distribución Exponencial, su versión continua; en meses enteros ambas dan la misma probabilidad de seguir
 desempleado. Pero el promedio real es {n['RUempmean']} semanas, mucho más largo: el modelo de Markov no tiene memoria
 y, en la realidad, la probabilidad de encontrar empleo baja cuanto más se espera.""",
@@ -249,13 +257,15 @@ acumuladas dividen la recta de 0 a 1 en tres bloques. Sorteamos un número unifo
             "takeaway": "Los promedios se estabilizan por dilución, no porque la mala suerte se compense",
             "tag": "Tema 12",
             "share": f"Una persona, 200,000 meses: proporción en U = {n['RLLNShare']} → π_U = {n['RPiUNormal']}",
-            "streaks": f"Tras 1, 3 o 5 meses en U, siguen {n['RStayA']}, {n['RStayC']}, {n['RStayE']}",
-            "notes": """
+            "streaks": f"Tras 1, 3 o 5 meses en U, siguen {n['RStayA']}, {n['RStayC']}, {n['RStayE']} "
+                       f"· prueba Z: todos los p ≥ {n['RStreakPMin']}",
+            "notes": f"""
 Tema 12: la Ley de los Grandes Números dice que el promedio muestral se acerca al valor esperado. Una persona
 simulada, seguida durante 200,000 meses, pasa casi exactamente la proporción estacionaria del tiempo en
 desempleo. Pero la ley NO dice que la mala suerte deba compensarse pronto; esa es la falacia del jugador. A la
-derecha: después de 1, 3 o 5 meses seguidos en desempleo, la probabilidad de seguir desempleado es la misma.
-Las rachas viejas no se corrigen; solo se diluyen entre muchos meses nuevos.""",
+derecha: después de 1, 3 o 5 meses seguidos en desempleo, la probabilidad de seguir desempleado es la misma: la prueba
+Z para una proporción nunca rechaza H0 de que es igual a P de U a U (todos los valores p son al menos
+{n['RStreakPMin']}). Las rachas viejas no se corrigen; solo se diluyen entre muchos meses nuevos.""",
         },
         "clt": {
             "title": "Límite central y error de Monte Carlo",
@@ -267,10 +277,12 @@ Las rachas viejas no se corrigen; solo se diluyen entre muchos meses nuevos.""",
                 ("n = 100", n["RCLTStdC"], "cien personas"),
             ],
             "mc": f"Error de Monte Carlo {n['RMCRmseFirst']} → {n['RMCRmseLast']} cuando n crece ×256 (√256 = 16)",
-            "notes": """
+            "notes": f"""
 Tema 11: el Teorema del Límite Central. La proporción de meses en desempleo de una persona es muy asimétrica:
 la mayoría nunca está desempleada en un año. Pero el promedio de muchas personas se ve Normal, y su dispersión
-baja como sigma entre la raíz de n. La misma regla controla nuestro error de Monte Carlo: para reducir el error
+baja como sigma entre la raíz de n. Como es Normal, se aplica el intervalo chi-cuadrado de la clase: el
+intervalo del 95% para sigma con n = 100 va de {n['RCLTSigmaLow']} a {n['RCLTSigmaHigh']} y contiene el valor teórico
+{n['RCLTSigmaTheory']}. El error estándar de una proporción Binomial controla nuestro error de Monte Carlo: para reducir el error
 a la mitad necesitamos 4 veces más personas simuladas. El gráfico log-log muestra el error medido sobre la
 línea teórica.""",
         },
@@ -302,10 +314,11 @@ sean estocásticas, no negativas y con filas que suman uno, siempre con una pequ
             "title": "Matriz de transición P de cada período",
             "takeaway": "La mayoría se queda donde está; el desempleo es corto",
             "tag": "Tema 18",
-            "mle": "El estimador de máxima verosimilitud",
+            "mle": "Probabilidad condicional: P(j | i) = nᵢⱼ / nᵢ",
             "notes": f"""
 Tema 18: la matriz de transición. Sumamos los flujos mensuales de cada período y dividimos cada fila entre su
-total. Este es el estimador de máxima verosimilitud. En los años normales, {n['RPNormalEE']} de los empleados siguen
+total. Cada entrada es una probabilidad condicional de la tabla de contingencia, la probabilidad de j dado i
+(también es el estimador de máxima verosimilitud). En los años normales, {n['RPNormalEE']} de los empleados siguen
 empleados; solo {n['RPNormalUU']} de los desempleados siguen desempleados: el desempleo es corto. Durante la COVID
 subió la pérdida de empleo; en la recuperación, la pérdida de empleo es la más baja de los tres períodos.""",
         },
@@ -341,8 +354,9 @@ largo plazo es {n['RModelRateNormal']}, y el promedio real fue {n['RRealRateNorm
             "homogeneity": "Una sola P para todos los meses (homogeneidad): la COVID la rompió",
             "notes": f"""
 Ahora ROMPEMOS el modelo. Partimos de la situación real de febrero de 2020 y pronosticamos con las reglas
-normales. El pronóstico para abril de 2020 es {n['RAprilForecast']}; la realidad fue {n['RAprilActual']}. El modelo no se
-equivoca sobre las reglas viejas: las reglas cambiaron. A la derecha, la probabilidad mensual de perder el
+normales. El pronóstico para abril de 2020 es {n['RAprilForecast']}; la realidad fue {n['RAprilActual']}. Una prueba Z
+de cola derecha para una proporción, con una encuesta de {n['RCovidN']} personas, da Z de unos {n['RCovidZ']}, muy por encima
+de {n['RZCritRight']}: rechazamos las reglas normales. El modelo no se equivoca sobre las reglas viejas: las reglas cambiaron. A la derecha, la probabilidad mensual de perder el
 empleo: plana durante 30 años y luego un salto a {n['RPeakEU']} en abril de 2020. Una cadena de Markov con una sola
 matriz supone que esta línea es plana.""",
         },
@@ -425,7 +439,7 @@ por refuerzo y el riesgo de crédito.""",
             "open": "Abrir en Google Colab → Entorno de ejecución → Ejecutar todas",
             "kpis": [
                 ("Verificaciones", n["RChecksPassed"], "reproducibles"),
-                ("Pruebas", "188", "automáticas (pytest)"),
+                ("Pruebas", "213", "automáticas (pytest)"),
                 ("Controles", "5", "período, mes, inicio, n, semilla"),
             ],
             "repo_label": "Código y datos",

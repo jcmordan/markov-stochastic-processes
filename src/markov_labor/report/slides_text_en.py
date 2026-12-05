@@ -122,7 +122,7 @@ not in the labor force. The probabilities are non-negative and add up to one."""
             "bullets": [
                 "Income Y = g(X): E $5,000 · U $2,000 · N $0 (illustrative)",
                 f"E[Y] = {n['RIncomeE']}, σ = {n['RIncomeSigma']}",
-                f"3b: mean of 100,000 simulated adults = {n['RIncomeSample']} — close to E[Y], not equal",
+                f"3b: sample mean {n['RIncomeSample']} · Z = {n['RZIncome']}, p = {n['RZIncomeP']} → keep H₀",
                 "3a: pay c per month, get B if you lose your job next month",
                 "Bernoulli 1{X = U}: Var = p(1 − p)",
             ],
@@ -138,31 +138,35 @@ not in the labor force. The probabilities are non-negative and add up to one."""
                     "house edge.",
             "notes": f"""
 Topic 3: the expectation is the long-run average. With our illustrative incomes, the expected monthly income
-is {n['RIncomeE']}. 3b: when we simulate 100,000 adults, the sample mean is {n['RIncomeSample']} — close to, but not equal
-to, the expectation. 3a: we see unemployment insurance as a bet. A worker loses the job next month with
+is {n['RIncomeE']}. 3b: when we simulate 100,000 adults, the sample mean is {n['RIncomeSample']}. Is that different from
+the expectation? The Z test from class: H0 says mu equals E of Y; Z is {n['RZIncome']}, inside plus or minus
+{n['RZCritTwo']}, p-value {n['RZIncomeP']}, so we do not reject H0 — the gap is sampling error. 3a: we see unemployment insurance as a bet. A worker loses the job next month with
 probability {n['RQJobLoss']}. If the benefit is {n['RPayout']}, the fair premium is q times B, {n['RFairPremium']} per month.
-Topic 4: the variance and the standard deviation measure the spread.""",
+Topic 4: the variance and the standard deviation measure the spread; the coefficient of variation of income
+is {n['RIncomeCV']}.""",
         },
         "joint": {
             "title": "This month and next month are NOT independent",
             "takeaway": "This dependence is exactly the information a Markov chain uses",
             "tag": "Topics 5–6",
             "kpis": [
-                ("χ² (n = 1,000)", n["RChiSq"], f"p ≈ {n['RChiP']}"),
+                ("χ² (n = 1,000)", n["RChiSq"], f"critical {n['RChiCritical']} (df {n['RChiDof']})"),
                 ("Cramér's V", n["RCramersV"], "strong dependence"),
                 ("Cell (U, U)", f"{n['RIndepGap']}×", "vs independence"),
             ],
             "bullets": [
-                "Joint: P(X_t = i, X_t+1 = j), from the flow table",
+                f"Bayes: of those in U, {n['RBayesE']} were E the month before",
                 "Independent ⇔ joint = product of marginals",
             ],
             "cov_title": "Cov = 0 does not mean independent",
             "cov_text": "D ∈ {−1, 0, 1} and S = D²: Cov(D, S) = 0, but S depends completely on D.",
-            "notes": """
-Topic 5: the joint distribution of this month and next month comes from the flow table. Topic 6: if the two
-months were independent, the joint table would equal the product of its marginals. It does not. The chance
-of being unemployed two months in a row is about 13 times larger than independence predicts. The chi-square
-test rejects independence strongly. And a warning: covariance zero does not mean independent. If D is -1, 0
+            "notes": f"""
+Topic 5: the joint distribution of this month and next month comes from the flow table. Bayes' theorem reads it
+backwards: of the people unemployed this month, {n['RBayesE']} were employed last month, {n['RBayesU']} were already
+unemployed and {n['RBayesN']} were out of the labor force. Topic 6: if the two months were independent, the joint
+table would equal the product of its marginals. It does not. The chance of being unemployed two months in a row
+is about 13 times larger than independence predicts. The chi-square test in four steps: H0 is independence;
+chi-square is {n['RChiSq']}; the critical value with {n['RChiDof']} degrees of freedom is {n['RChiCritical']}; we reject H0. And a warning: covariance zero does not mean independent. If D is -1, 0
 or 1 and S is D squared, their covariance is zero, but S depends completely on D.""",
         },
         "jensen": {
@@ -195,14 +199,17 @@ but if we plug the average duration into g we get {n['RJensenGE']}. In the demo 
                 ("λ", n["RExpRate"], "Exponential rate"),
             ],
             "bullets": [
-                "Discrete: T ~ Geometric(p)",
+                f"Discrete: T ~ Geometric(p) · Z test of 1/p: p = {n['RZDurationP']}",
                 "Continuous: Exponential(λ), same P(T > k) at whole months",
             ],
             "real_title": f"Reality: {n['RUempmean']} weeks vs model {n['RETWeeks']}",
             "real_text": "The model has no memory; in reality, finding a job gets harder with time.",
             "notes": f"""
 Topic 8: each month an unemployed person leaves unemployment with probability {n['RExitP']}. The number of months
-is Geometric, with mean one over p, about {n['RETMonths']} months. Topic 9: if we measure time exactly, we get the
+is Geometric, with mean one over p, about {n['RETMonths']} months; the Z test does not reject this mean (p-value
+{n['RZDurationP']}). With the Binomial law, out of {n['RLosersWorkers']} workers, the chance that {n['RLosersAtLeast']} or more lose
+their job next month is {n['RLosersBinom']}; Poisson gives {n['RLosersPoisson']} and the Normal approximation
+{n['RLosersNormal']}. Topic 9: if we measure time exactly, we get the
 Exponential distribution, its continuous version; at whole months both give the same chance of still being
 unemployed. But the real average is {n['RUempmean']} weeks, much longer: the Markov model has no memory, and in
 reality the chance of finding a job falls the longer you wait.""",
@@ -245,13 +252,15 @@ three blocks. We draw a uniform number u and see which block it falls in.""",
             "takeaway": "Averages settle down by dilution, not because bad luck is paid back",
             "tag": "Topic 12",
             "share": f"One person, 200,000 months: share in U = {n['RLLNShare']} → π_U = {n['RPiUNormal']}",
-            "streaks": f"After 1, 3 or 5 months in U, still {n['RStayA']}, {n['RStayC']}, {n['RStayE']} stay",
-            "notes": """
+            "streaks": f"After 1, 3 or 5 months in U, still {n['RStayA']}, {n['RStayC']}, {n['RStayE']} stay "
+                       f"· Z test: all p ≥ {n['RStreakPMin']}",
+            "notes": f"""
 Topic 12: the Law of Large Numbers says the sample average gets close to the expected value. One simulated
 person, followed for 200,000 months, spends almost exactly the stationary share of time unemployed. But the
 law does NOT say that bad luck must be compensated soon — that is the gambler's fallacy. On the right: after
-1, 3 or 5 months unemployed in a row, the chance to stay unemployed is the same. Old streaks are not
-corrected; they are just diluted by many new months.""",
+1, 3 or 5 months unemployed in a row, the chance to stay unemployed is the same: the Z test for a
+proportion never rejects H0 that it equals P of U to U (all p-values at least {n['RStreakPMin']}). Old streaks are
+not corrected; they are just diluted by many new months.""",
         },
         "clt": {
             "title": "Central Limit Theorem and Monte Carlo error",
@@ -263,10 +272,12 @@ corrected; they are just diluted by many new months.""",
                 ("n = 100", n["RCLTStdC"], "a hundred"),
             ],
             "mc": f"Monte Carlo error {n['RMCRmseFirst']} → {n['RMCRmseLast']} when n grows ×256 (√256 = 16)",
-            "notes": """
+            "notes": f"""
 Topic 11: the Central Limit Theorem. One person's share of months unemployed is very skewed: most people are
 never unemployed in a year. But the average of many people looks Normal, and its spread falls like sigma over
-the square root of n. The same rule controls our Monte Carlo error: to make the error 2 times smaller we need
+the square root of n. Because it is Normal, the chi-square interval from class applies: the 95% interval for
+sigma with n = 100 is {n['RCLTSigmaLow']} to {n['RCLTSigmaHigh']}, and it contains the theory value {n['RCLTSigmaTheory']}.
+The standard error of a Binomial proportion controls our Monte Carlo error: to make the error 2 times smaller we need
 4 times more simulated people. The log-log chart shows the measured error on top of the theory line.""",
         },
         "linear_algebra": {
@@ -297,10 +308,11 @@ non-negative, rows adding up to one — always with a small tolerance.""",
             "title": "Transition matrix P for each period",
             "takeaway": "Most people stay where they are; unemployment is short",
             "tag": "Topic 18",
-            "mle": "The maximum likelihood estimate",
+            "mle": "Conditional probability: P(j | i) = nᵢⱼ / nᵢ",
             "notes": f"""
 Topic 18: the transition matrix. We add up the monthly flows of each period and divide each row by its total.
-This is the maximum likelihood estimate. In normal years, {n['RPNormalEE']} of employed people stay employed; only
+Each entry is a conditional probability from the contingency table, the probability of j given i (it is also
+the maximum likelihood estimate). In normal years, {n['RPNormalEE']} of employed people stay employed; only
 {n['RPNormalUU']} of the unemployed stay unemployed — unemployment is short. During COVID, job loss went up; in the
 recovery, job loss is the lowest of the three periods.""",
         },
@@ -336,8 +348,9 @@ is {n['RModelRateNormal']}, and the real average was {n['RRealRateNormal']}. The
             "homogeneity": "One P for every month (time-homogeneity) — COVID broke it",
             "notes": f"""
 Now we BREAK the model. We start from the real situation in February 2020 and forecast with the normal rules.
-The forecast for April 2020 is {n['RAprilForecast']}; reality was {n['RAprilActual']}. The model is not wrong about
-the old rules — the rules changed. On the right, the monthly probability of losing a job: flat for 30 years,
+The forecast for April 2020 is {n['RAprilForecast']}; reality was {n['RAprilActual']}. A right-tail Z test for a proportion,
+with a survey of {n['RCovidN']} people, gives Z of about {n['RCovidZ']}, far above {n['RZCritRight']}: we reject the normal rules.
+The model is not wrong about the old rules — the rules changed. On the right, the monthly probability of losing a job: flat for 30 years,
 then a spike to {n['RPeakEU']} in April 2020. A Markov chain with one matrix assumes this line is flat.""",
         },
         "recover": {
@@ -418,7 +431,7 @@ language models, PageRank, MCMC, reinforcement learning and credit risk.""",
             "open": "Open in Google Colab → Runtime → Run all",
             "kpis": [
                 ("Checks", n["RChecksPassed"], "reproducible checks"),
-                ("Tests", "188", "automatic (pytest)"),
+                ("Tests", "213", "automatic (pytest)"),
                 ("Widgets", "5", "period, month, start, n, seed"),
             ],
             "repo_label": "Code and data",
