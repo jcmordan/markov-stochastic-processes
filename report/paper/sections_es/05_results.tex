@@ -65,7 +65,10 @@ que esta línea es plana. La línea cambia lentamente a lo largo de décadas (su
 
 Para probar el modelo como pronosticador (Tema 19), partimos de la distribución real de febrero de 2020 y aplicamos
 $\pi^{(t)}=\pi^{(0)}\hat P_{\text{normal}}^{\,t}$ (Fig.~\ref{fig:covid}). El pronóstico para abril de 2020 es
-\RAprilForecast; la tasa real fue \RAprilActual. El modelo no se equivoca sobre las reglas normales; las
+\RAprilForecast; la tasa real fue \RAprilActual. Una prueba Z de cola derecha para una proporción lo formaliza:
+con $H_0\!:p\le\RAprilForecast$ (reglas normales) y un tamaño de encuesta conservador $n=\RCovidN$,
+$Z=(\hat p-p_0)/\sqrt{p_0(1-p_0)/n}\approx\RCovidZ\gg z_{0.05}=\RZCritRight$, así que rechazamos $H_0$
+(valor $p\approx0$). El modelo no se equivoca sobre las reglas normales; las
 \emph{reglas cambiaron}. Se rompió la homogeneidad en el tiempo, el supuesto de que $P$ es la misma todos los
 meses. La matriz de la COVID en la Tabla~\ref{tab:P} muestra cómo: más pérdida de empleo ($P_{EU}=\RPCovidEU$) y
 más salidas hacia N ($P_{EN}=\RPCovidEN$), pero también más búsquedas exitosas de empleo ($P_{UE}=\RPCovidUE$),
@@ -89,7 +92,9 @@ trabajador es cero; una aseguradora que cobre un 30\% más tiene una ventaja esp
 por póliza, la misma lógica que la ventaja de un casino.
 
 \emph{Media frente a esperanza (3b) y dispersión (4).} Con la FMP de \RPmfMonth, $\E[Y]=\RIncomeE$ y
-$\sigma_Y=\RIncomeSigma$; la media muestral de 100,000 adultos simulados es \RIncomeSample. La Tabla~\ref{tab:rv}
+$\sigma_Y=\RIncomeSigma$; la media muestral de 100,000 adultos simulados es \RIncomeSample. La prueba Z
+con $H_0\!:\mu=\E[Y]$ da $Z=\RZIncome$ ($p=\RZIncomeP$), dentro de $\pm\RZCritTwo$: no rechazamos $H_0$, y la
+diferencia es error de muestreo. El ingreso es muy disperso: $\mathrm{CV}=\RIncomeCV$. La Tabla~\ref{tab:rv}
 muestra la esperanza y la varianza de las tres variables numéricas.
 
 \begin{table}[t]
@@ -110,9 +115,12 @@ $T$ = meses en U (geométrica) & \RETMonths & \RTVar & \RTSigma\\
 
 \emph{Distribución conjunta e independencia (5--6).} La tabla conjunta de $(X_t,X_{t+1})$ está muy lejos del
 producto de sus marginales: en la celda (U, U) la probabilidad conjunta es unas \RIndepGap{} veces mayor que la
-que predice la independencia. La prueba chi-cuadrado sobre 1,000 transiciones simuladas da $\chi^2=\RChiSq$ (4
-grados de libertad, $p\approx\RChiP$) y una $V$ de Cram\'er $=\RCramersV$: el estado de este mes contiene mucha
-información sobre el próximo mes. Esta dependencia es exactamente lo que usa una cadena de Markov.
+que predice la independencia. La prueba chi-cuadrado sobre 1,000 transiciones simuladas da $\chi^2=\RChiSq$, muy por
+encima del valor crítico $\chi^2_{0.05}(\RChiDof)=\RChiCritical$, así que rechazamos la independencia
+($p\approx\RChiP$); la $V$ de Cram\'er $=\RCramersV$ muestra que la dependencia es fuerte, no solo significativa.
+Esta dependencia es exactamente lo que usa una cadena de Markov. El teorema de Bayes lee la misma tabla al revés:
+de las personas desempleadas en un mes (largo plazo, años normales), \RBayesE estaban empleadas el mes anterior,
+\RBayesU ya estaban desempleadas y \RBayesN estaban fuera de la fuerza laboral.
 
 \emph{Función de una variable aleatoria (7).} La Fig.~\ref{fig:jensen} compara $\E[g(T)]$ y $g(\E[T])$ para topes
 de beneficio de 1 a 12 meses. Con el tope usual de 6 meses, $\E[g(T)]=\RJensenEG$ y $g(\E[T])=\RJensenGE$, una
@@ -128,7 +136,11 @@ con topes cortos y desaparece con topes largos, porque entonces el tope casi nun
 
 \emph{Duraciones (8--10).} La probabilidad mensual de salir de U es $p=\RExitP$, así que
 $\E[T]=1/p=\RETMonths$ meses (\RETWeeks{} semanas); 20,000 episodios simulados dan una media de \RSimDuration
-meses. El modelo exponencial tiene $\lambda=\RExpRate$ y media \RExpMean meses (cuenta fracciones de mes, por eso
+meses, y la prueba Z de $H_0\!:\mu=1/p$ no rechaza ($Z=\RZDuration$, $p=\RZDurationP$). Para la pérdida de
+empleo, el número de trabajadores, de \RLosersWorkers empleados, que pierden su empleo el mes siguiente es Binomial
+con media $nq=\RLosersMean$ y varianza $nq(1-q)=\RLosersVar$. La probabilidad de \RLosersAtLeast{} o más es
+\RLosersBinom (Binomial acumulada), \RLosersPoisson con la aproximación de Poisson y \RLosersNormal con la
+aproximación Normal ($Z=\RLosersZ$ después de la corrección por continuidad). El modelo exponencial tiene $\lambda=\RExpRate$ y media \RExpMean meses (cuenta fracciones de mes, por eso
 es más corta). Las Figs.~\ref{fig:durations} y \ref{fig:cdf} muestran que la simulación, la FMP/FDA geométrica y
 la densidad/FDA exponencial coinciden. Sin embargo, la duración promedio real (\texttt{UEMPMEAN}) en 1990--2019 es
 \RUempmean{} semanas, más del doble de nuestras \RETWeeks{} semanas. Discutimos esta diferencia en la
@@ -158,7 +170,8 @@ máximo en \RMatmulDiff, el tamaño del redondeo de punto flotante.
 \emph{LGN (12).} Una persona simulada y seguida durante 200,000 meses pasa una proporción \RLLNShare de los meses
 en U, frente a $\pi_U=\RPiUNormal$ (Fig.~\ref{fig:lln}, izquierda). El panel derecho pone a prueba la falacia del
 jugador: después de 1, 3 o 5 meses seguidos en desempleo, la proporción que sigue desempleada el mes siguiente es
-\RStayA, \RStayC y \RStayE, todas cerca de $P_{UU}=\RPNormalUU$. Una racha larga no hace que un cambio ``toque'';
+\RStayA, \RStayC y \RStayE, todas cerca de $P_{UU}=\RPNormalUU$. La prueba Z para una proporción no rechaza $H_0\!:p=P_{UU}$ para ninguna racha de
+1 a 5 meses ($|Z|\le\RStreakZMax$, todos los $p\ge\RStreakPMin$). Una racha larga no hace que un cambio ``toque'';
 la LGN funciona por dilución, no por compensación.
 
 \begin{figure*}[t]
@@ -173,7 +186,10 @@ compensan (derecha).}
 \emph{TLC (11).} La Fig.~\ref{fig:clt} muestra la proporción promedio de meses en desempleo para grupos de
 \RCLTnA, \RCLTnB y \RCLTnC personas. Para una persona la distribución es muy asimétrica (la mayoría nunca está
 desempleada en un año). Para 100 personas es casi normal. Las desviaciones estándar son \RCLTStdA, \RCLTStdB y
-\RCLTStdC: cada vez que $n$ se multiplica por diez, la dispersión se divide por cerca de $\sqrt{10}\approx3.2$.
+\RCLTStdC: cada vez que $n$ se multiplica por diez, la dispersión se divide por cerca de $\sqrt{10}\approx3.2$. Como las
+medias de 100 personas son normales, se aplica el intervalo chi-cuadrado: con $s=\RCLTSigmaS$ y \RCLTSigmaDof{}
+grados de libertad, el intervalo del 95\% es $\RCLTSigmaLow<\sigma<\RCLTSigmaHigh$, y contiene el valor teórico
+$\sigma_1/\sqrt{100}=\RCLTSigmaTheory$.
 
 \begin{figure*}[t]
 \centering
@@ -185,7 +201,8 @@ densidad normal).}
 
 \emph{Convergencia de Monte Carlo.} El RMSE de la proporción simulada de desempleados baja de \RMCRmseFirst con
 \RMCnFirst personas a \RMCRmseLast con \RMCnLast personas, un factor de \RMCRatio, cercano al valor teórico
-$\sqrt{256}=\RMCRatioTheory$ (Fig.~\ref{fig:mc}, izquierda). El error sigue $1/\sqrt n$: para reducirlo a la mitad
+$\sqrt{256}=\RMCRatioTheory$ (Fig.~\ref{fig:mc}, izquierda). El error sigue el error estándar de una
+proporción Binomial, $\sqrt{p(1-p)/n}$: para reducirlo a la mitad
 necesitamos cuatro veces más personas simuladas.
 
 \begin{figure*}[t]

@@ -64,7 +64,10 @@ explodes: in \RPeakMonth, $\hat P_{EU}$ reached \RPeakEU, about eight times its 
 
 To test the model as a forecaster (Topic 19), we start from the real distribution of February 2020 and apply
 $\pi^{(t)}=\pi^{(0)}\hat P_{\text{normal}}^{\,t}$ (Fig.~\ref{fig:covid}). The forecast for April 2020 is
-\RAprilForecast; the real rate was \RAprilActual. The model is not wrong about the normal rules; the
+\RAprilForecast; the real rate was \RAprilActual. A right-tail Z test for a proportion makes this formal:
+with $H_0\!:p\le\RAprilForecast$ (normal rules) and a conservative survey size $n=\RCovidN$,
+$Z=(\hat p-p_0)/\sqrt{p_0(1-p_0)/n}\approx\RCovidZ\gg z_{0.05}=\RZCritRight$, so we reject $H_0$
+($p$-value $\approx0$). The model is not wrong about the normal rules; the
 \emph{rules changed}. Time-homogeneity, the assumption that $P$ is the same every month, broke. The COVID matrix
 in Table~\ref{tab:P} shows how: more job loss ($P_{EU}=\RPCovidEU$) and more exits to N ($P_{EN}=\RPCovidEN$),
 but also more job finding ($P_{UE}=\RPCovidUE$), because many layoffs were temporary. Averaged over 24 months,
@@ -87,7 +90,9 @@ gain is zero; an insurer that charges 30\% more has an expected advantage of 30\
 policy, the same logic as a casino's edge.
 
 \emph{Mean vs.\ expectation (3b) and spread (4).} With the PMF of \RPmfMonth, $\E[Y]=\RIncomeE$ and
-$\sigma_Y=\RIncomeSigma$; the sample mean of 100,000 simulated adults is \RIncomeSample. Table~\ref{tab:rv}
+$\sigma_Y=\RIncomeSigma$; the sample mean of 100,000 simulated adults is \RIncomeSample. The Z test with
+$H_0\!:\mu=\E[Y]$ gives $Z=\RZIncome$ ($p=\RZIncomeP$), inside $\pm\RZCritTwo$: we do not reject $H_0$, and the
+difference is sampling error. Income is very spread out: $\mathrm{CV}=\RIncomeCV$. Table~\ref{tab:rv}
 lists the expectation and variance of the three numeric variables.
 
 \begin{table}[t]
@@ -108,9 +113,12 @@ $T$ = months in U (Geometric) & \RETMonths & \RTVar & \RTSigma\\
 
 \emph{Joint distribution and independence (5--6).} The joint table of $(X_t,X_{t+1})$ is very far from the
 product of its marginals: in the cell (U, U) the joint probability is about \RIndepGap{} times larger than
-independence predicts. The chi-square test on 1,000 simulated transitions gives $\chi^2=\RChiSq$ (4 degrees of
-freedom, $p\approx\RChiP$) and Cram\'er's $V=\RCramersV$: this month's state carries strong information about next
-month. This dependence is exactly what a Markov chain uses.
+independence predicts. The chi-square test on 1,000 simulated transitions gives $\chi^2=\RChiSq$, far above
+the critical value $\chi^2_{0.05}(\RChiDof)=\RChiCritical$, so we reject independence ($p\approx\RChiP$);
+Cram\'er's $V=\RCramersV$ shows the dependence is strong, not just significant. This dependence is exactly what
+a Markov chain uses. Bayes' theorem reads the same table backwards: of the people unemployed in a month (long
+run, normal years), \RBayesE were employed the month before, \RBayesU were already unemployed and \RBayesN
+were out of the labor force.
 
 \emph{Function of a random variable (7).} Fig.~\ref{fig:jensen} compares $\E[g(T)]$ and $g(\E[T])$ for
 benefit caps from 1 to 12 months. With the usual 6-month cap, $\E[g(T)]=\RJensenEG$ and
@@ -125,7 +133,12 @@ is large for short caps and disappears for long ones, because then the cap almos
 \end{figure}
 
 \emph{Durations (8--10).} The monthly exit probability from U is $p=\RExitP$, so
-$\E[T]=1/p=\RETMonths$ months (\RETWeeks{} weeks); 20,000 simulated spells give a mean of \RSimDuration months.
+$\E[T]=1/p=\RETMonths$ months (\RETWeeks{} weeks); 20,000 simulated spells give a mean of \RSimDuration months,
+and the Z test of $H_0\!:\mu=1/p$ does not reject ($Z=\RZDuration$, $p=\RZDurationP$). For job losses, the number
+of \RLosersWorkers employed workers who lose their job next month is Binomial with mean $nq=\RLosersMean$ and
+variance $nq(1-q)=\RLosersVar$. The chance of \RLosersAtLeast{} or more is \RLosersBinom (cumulative Binomial),
+\RLosersPoisson with the Poisson approximation and \RLosersNormal with the Normal approximation
+($Z=\RLosersZ$ after the continuity correction).
 The Exponential model has $\lambda=\RExpRate$ and mean \RExpMean months (it counts fractions of a month, so it is
 shorter). Figs.~\ref{fig:durations} and \ref{fig:cdf} show that the simulation, the Geometric PMF/CDF and the
 Exponential density/CDF agree. However, the real average duration (\texttt{UEMPMEAN}) in 1990--2019 is
@@ -153,8 +166,9 @@ Exponential density/CDF agree. However, the real average duration (\texttt{UEMPM
 \emph{LLN (12).} One simulated person followed for 200,000 months spends a share \RLLNShare of months in U,
 against $\pi_U=\RPiUNormal$ (Fig.~\ref{fig:lln}, left). The right panel tests the gambler's fallacy: after 1, 3
 or 5 months unemployed in a row, the share that stays unemployed next month is \RStayA, \RStayC and \RStayE,
-all close to $P_{UU}=\RPNormalUU$. A long streak does not make a change ``due''; the LLN works by dilution,
-not by compensation.
+all close to $P_{UU}=\RPNormalUU$. The Z test for a proportion does not reject $H_0\!:p=P_{UU}$ for any streak of
+1 to 5 months ($|Z|\le\RStreakZMax$, all $p\ge\RStreakPMin$). A long streak does not make a change ``due''; the
+LLN works by dilution, not by compensation.
 
 \begin{figure*}[t]
 \centering
@@ -167,7 +181,10 @@ not by compensation.
 \emph{CLT (11).} Fig.~\ref{fig:clt} shows the average share of months unemployed for groups of
 \RCLTnA, \RCLTnB and \RCLTnC people. For one person the distribution is very skewed (most people are never
 unemployed in a year). For 100 people it is close to Normal. The standard deviations are \RCLTStdA, \RCLTStdB and
-\RCLTStdC: each tenfold increase in $n$ divides the spread by about $\sqrt{10}\approx3.2$.
+\RCLTStdC: each tenfold increase in $n$ divides the spread by about $\sqrt{10}\approx3.2$. Because the
+averages of 100 people are Normal, the chi-square interval applies: with $s=\RCLTSigmaS$ and \RCLTSigmaDof{}
+degrees of freedom, the 95\% interval is $\RCLTSigmaLow<\sigma<\RCLTSigmaHigh$, and it contains the theoretical
+$\sigma_1/\sqrt{100}=\RCLTSigmaTheory$.
 
 \begin{figure*}[t]
 \centering
@@ -178,8 +195,8 @@ unemployed in a year). For 100 people it is close to Normal. The standard deviat
 
 \emph{Monte Carlo convergence.} The RMSE of the simulated share unemployed falls from \RMCRmseFirst with
 \RMCnFirst people to \RMCRmseLast with \RMCnLast people, a factor of \RMCRatio, close to the theoretical
-$\sqrt{256}=\RMCRatioTheory$ (Fig.~\ref{fig:mc}, left). The error follows $1/\sqrt n$: to halve it, we need four
-times more simulated people.
+$\sqrt{256}=\RMCRatioTheory$ (Fig.~\ref{fig:mc}, left). The error follows the standard error of a Binomial
+proportion, $\sqrt{p(1-p)/n}$: to halve it, we need four times more simulated people.
 
 \begin{figure*}[t]
 \centering

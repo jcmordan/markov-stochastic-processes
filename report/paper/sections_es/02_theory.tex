@@ -3,7 +3,9 @@
 
 Esta sección desarrolla los 20 temas del curso \cite{estrella2026,ross2019,grinstead1997,lipschutz2000} y conecta
 cada uno con nuestro caso. La Tabla~\ref{tab:topics} (Sección~\ref{sec:design}) indica dónde aparece cada tema en
-el código y en los resultados.
+el código y en los resultados. Siempre que es posible usamos los métodos de las notas del curso
+\cite{estrella2026,estrella2026chi}: frecuencias relativas, tablas de contingencia, teorema de Bayes, las leyes
+binomial, de Poisson y normal, pruebas de hipótesis en cuatro pasos y la distribución chi cuadrada.
 
 \subsection{Fundamentos de variables aleatorias}
 \topic{1} Una \emph{variable aleatoria} es una función del espacio muestral a un conjunto de valores. Elegimos un
@@ -12,7 +14,8 @@ etiqueta y no un número, también usamos variables aleatorias \emph{numéricas}
 indicador $\mathbf{1}\{X_t=U\}$, el ingreso mensual $Y=g(X_t)$ y la duración del desempleo $T$.
 
 \topic{2} Una variable aleatoria finita se describe con su \emph{función de masa de probabilidad} (FMP)
-$p(x)=P(X=x)$, con $p(x)\ge 0$ y $\sum_x p(x)=1$. A partir de los datos de existencias, la FMP de $X_t$ en
+$p(x)=P(X=x)$, con $p(x)\ge 0$ y $\sum_x p(x)=1$. Usamos la definición frecuencial de probabilidad (casos del
+evento entre el total). A partir de los datos de existencias, la FMP de $X_t$ en
 \RPmfMonth es $P(E)=\RPmfE$, $P(U)=\RPmfU$ y $P(N)=\RPmfN$.
 
 \topic{3} La \emph{esperanza} de una variable aleatoria finita es $\E[V]=\sum_x v(x)\,p(x)$.
@@ -29,23 +32,35 @@ Cualquier prima mayor que $c^{*}$ da a la aseguradora una ventaja esperada posit
 un casino.
 \emph{(3b) Media y esperanza.} La esperanza es una propiedad del modelo; la \emph{media muestral}
 $\bar V_n=\frac1n\sum_{k=1}^n V_k$ es una propiedad de los datos. La media muestral es aleatoria; se acerca a
-$\E[V]$ solo cuando $n$ es grande (Tema 12).
+$\E[V]$ solo cuando $n$ es grande (Tema 12). Para decidir si una media muestral concuerda con $\E[V]$ usamos la
+\emph{prueba Z en cuatro pasos}: (1) $H_0\!:\mu=\mu_0$ frente a $H_a\!:\mu\neq\mu_0$;
+(2) $Z=(\bar V_n-\mu_0)/(\sigma/\sqrt n)$; (3) se rechaza si $|Z|>z_{\alpha/2}=\RZCritTwo$ ($\alpha=5\%$), o si el
+valor $p$ es $\le\alpha$; (4) conclusión. No rechazar $H_0$ no la prueba: la diferencia puede deberse al error de
+muestreo.
 
 \topic{4} La \emph{varianza} $\Var(V)=\E[(V-\E[V])^2]=\E[V^2]-\E[V]^2$ mide la dispersión, y la
 \emph{desviación estándar} $\sigma=\sqrt{\Var(V)}$ tiene las unidades de $V$. Para el indicador de desempleo,
-una variable de Bernoulli con $p=P(U)$, $\E=p$ y $\Var=p(1-p)$.
+una variable de Bernoulli con $p=P(U)$, $\E=p$ y $\Var=p(1-p)$. Con una muestra usamos el estimador insesgado
+$s^2=\sum(x_k-\bar x)^2/(n-1)$ y el \emph{coeficiente de variación} $\mathrm{CV}=(s/\bar x)\cdot100$.
 
 \subsection{Variables multivariadas, transformaciones y tipos}
 \topic{5} La \emph{distribución conjunta} de $(X_t,X_{t+1})$ es $p(i,j)=P(X_t=i,X_{t+1}=j)$. La estimamos
-dividiendo los conteos de flujos entre su total. Las \emph{marginales} son las sumas por fila y por columna:
-$p_X(i)=\sum_j p(i,j)$, $p_Y(j)=\sum_i p(i,j)$. Para una cadena, $p(i,j)=\pi_i P_{ij}$.
+dividiendo los conteos de flujos entre su total. La tabla de flujos es una \emph{tabla de contingencia}: sus
+celdas son probabilidades conjuntas y sus totales son las \emph{marginales} $p_X(i)=\sum_j p(i,j)$,
+$p_Y(j)=\sum_i p(i,j)$. La probabilidad condicional $P(B\mid A)=P(A\cap B)/P(A)$ del próximo estado dado el actual
+es exactamente $P_{ij}$, y la regla de la multiplicación $P(A\cap B)=P(A)P(B\mid A)$ da $p(i,j)=\pi_i P_{ij}$. El
+\emph{teorema de Bayes} responde la pregunta inversa, de dónde vienen quienes están en el estado $j$:
+$P(X_t=i\mid X_{t+1}=j)=\pi_i P_{ij}/\sum_k \pi_k P_{kj}$.
 
 \topic{6} Dos variables discretas son \emph{independientes} si y solo si la conjunta se factoriza,
 $p(i,j)=p_X(i)\,p_Y(j)$ en todas las celdas. La independencia implica $\Cov(X,Y)=0$, pero $\Cov=0$ \emph{no}
 implica independencia: si $D$ es uniforme en $\{-1,0,1\}$ y $S=D^2$, entonces $\Cov(D,S)=\E[D^3]-\E[D]\E[D^2]=0$,
-aunque $S$ es una función de $D$. Probamos la independencia con la prueba chi-cuadrado de Pearson,
-$\chi^2=\sum_{i,j}(O_{ij}-E_{ij})^2/E_{ij}$ con $E_{ij}=n\,p_X(i)p_Y(j)$ y $(r-1)(c-1)$ grados de libertad, y
-reportamos la $V$ de Cram\'er, $V=\sqrt{\chi^2/(n\,(\min(r,c)-1))}$, un tamaño de efecto entre 0 y 1.
+aunque $S$ es una función de $D$. Probamos la independencia en cuatro pasos: (1) $H_0$: independientes;
+(2) estadístico de Pearson $\chi^2=\sum_{i,j}(O_{ij}-E_{ij})^2/E_{ij}$ con $E_{ij}=n\,p_X(i)p_Y(j)$; (3) se rechaza
+si $\chi^2$ supera el valor crítico de cola derecha de la tabla chi cuadrada con $(r-1)(c-1)$ grados de libertad;
+(4) conclusión. Un $n$ mayor reduce el error tipo II $\beta$, así que con millones de personas cualquier efecto
+mínimo es significativo; por eso también reportamos la $V$ de Cram\'er, $V=\sqrt{\chi^2/(n\,(\min(r,c)-1))}$, un
+tamaño de efecto entre 0 y 1.
 
 \topic{7} Una \emph{función de una variable aleatoria} $Y=g(X)$ tiene esperanza $\E[g(X)]=\sum_x g(x)p(x)$. En
 general $\E[g(X)]\neq g(\E[X])$. Si $g$ es cóncava, la desigualdad de Jensen da $\E[g(X)]\le g(\E[X])$. Usamos
@@ -63,27 +78,38 @@ P(T=k)=(1-p)^{k-1}p,\quad k=1,2,\dots\\
 \end{gathered}
 \label{eq:geom}
 \end{equation}
+Contar éxitos en $n$ ensayos de Bernoulli independientes da la ley \emph{binomial},
+$P(X=k)=\binom nk q^k(1-q)^{n-k}$, con $\E[X]=nq$ y $\Var(X)=nq(1-q)$; con $n$ grande y $q$ pequeño se parece a la
+ley de \emph{Poisson} $P(X=k)=\lambda^k e^{-\lambda}/k!$ con $\lambda=nq$. Nuestro ejemplo: $X$ = personas que
+pierden el empleo el próximo mes entre $n=\RLosersWorkers$ empleados, con $q=\hat P_{EU}$.
 
 \topic{9} Una variable aleatoria \emph{continua} tiene una densidad $f$ con $P(a<T\le b)=\int_a^b f$. La ley
 \emph{exponencial} $f(x)=\lambda e^{-\lambda x}$, $x\ge0$, es la versión continua de la geométrica: con
 $\lambda=-\ln(1-p)$, $P(T_{\text{exp}}>k)=e^{-\lambda k}=(1-p)^k=P(T>k)$ en cada mes entero, así que la geométrica
-es la exponencial redondeada hacia arriba. Ambas \emph{no tienen memoria}.
+es la exponencial redondeada hacia arriba. Ambas \emph{no tienen memoria}. La ley continua central es la
+\emph{normal} $\mathcal N(\mu,\sigma^2)$, que se usa mediante $Z=(X-\mu)/\sigma$. Para una binomial con $n$ grande,
+$X\approx\mathcal N(nq,\,nq(1-q))$ con el \emph{factor de corrección de continuidad}:
+$P(X\ge k)\approx P(Z\ge(k-0.5-nq)/\sqrt{nq(1-q)})$.
 
 \topic{10} La \emph{función de distribución acumulada} (FDA) $F(x)=P(X\le x)$ es no decreciente, continua por la
 derecha y va de 0 a 1. Para una variable discreta es una escalera con saltos $p(x)$; para una variable continua es
-suave con $F'=f$. Aquí $F_T(k)=1-(1-p)^k$ y $F_{\text{exp}}(x)=1-e^{-\lambda x}$.
+suave con $F'=f$. Aquí $F_T(k)=1-(1-p)^k$ y $F_{\text{exp}}(x)=1-e^{-\lambda x}$. La tabla de la binomial
+acumulada también es una FDA: $P(X\ge k)=1-F(k-1)$.
 
 \subsection{Asintótica y aleatoriedad computacional}
 \topic{11} El \emph{teorema del límite central} (TLC) dice que, para variables i.i.d.\ con media $\mu$ y varianza
 $\sigma^2$, $\sqrt{n}(\bar V_n-\mu)/\sigma$ converge en distribución a $\mathcal N(0,1)$. Por eso los promedios de
 muchas personas se ven normales, con dispersión $\sigma/\sqrt n$, aunque el valor de cada persona sea muy
-asimétrico.
+asimétrico. El TLC es lo que justifica el estadístico Z de la clase. Con datos normales, $(n-1)s^2/\sigma^2$ sigue
+una ley chi cuadrada con $n-1$ grados de libertad, lo que da el intervalo de confianza
+$(n-1)s^2/\chi^2_R<\sigma^2<(n-1)s^2/\chi^2_L$.
 
 \topic{12} La \emph{ley (débil) de los grandes números} (LGN) dice que $P(|\bar V_n-\mu|>\varepsilon)\to0$ para todo
 $\varepsilon>0$. Para una cadena de Markov regular se cumple una versión ergódica: la proporción de meses que una
 persona pasa en el estado $j$ converge a $\pi_j$ \cite{norris1997}. La LGN \emph{no} dice que una racha de mala
 suerte deba compensarse pronto (la \emph{falacia del jugador}). Los resultados viejos no se corrigen; se
-\emph{diluyen} entre muchos resultados nuevos.
+\emph{diluyen} entre muchos resultados nuevos. Lo comprobamos con la prueba Z para una proporción,
+$Z=(\hat p-p_0)/\sqrt{p_0(1-p_0)/n}$.
 
 \topic{13} Las computadoras generan números \emph{pseudoaleatorios} con algoritmos deterministas. Usamos el
 generador PCG64 de NumPy \cite{oneill2014} con una semilla fija (\RSeed): la misma semilla da los mismos números,
@@ -107,7 +133,8 @@ tolerancia de $10^{-9}$.
 
 \subsection{Cadenas de Markov y estacionariedad}
 \topic{18} La \emph{matriz de transición} de una cadena de Markov reúne las probabilidades de
-\eqref{eq:markov}. Cada fila es la FMP condicional del próximo estado.
+\eqref{eq:markov}. Cada fila es la FMP condicional del próximo estado: la tabla de probabilidades condicionales
+$P_{ij}=P(X_t=i\cap X_{t+1}=j)/P(X_t=i)$ de la tabla de contingencia de flujos.
 
 \topic{19} La \emph{distribución de estados} $\pi^{(t)}_j=P(X_t=j)$ evoluciona según la ley de probabilidad total:
 \begin{equation}

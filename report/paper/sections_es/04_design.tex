@@ -2,11 +2,12 @@
 \label{sec:design}
 
 \subsection{Software y reproducibilidad}
-El proyecto es un paquete de Python 3.12 (\texttt{markov\_labor}) con siete módulos: \texttt{data},
-\texttt{linalg}, \texttt{markov}, \texttt{random\_vars}, \texttt{simulation}, \texttt{plots} y
-\texttt{exports}. Un cuaderno de Google Colab ejecuta el análisis completo en unos 15 segundos y guarda cada
+El proyecto, \texttt{markov\_labor}, es un paquete de Python 3.12 con ocho módulos: datos, álgebra lineal,
+cadenas de Markov, variables aleatorias, inferencia, simulación, gráficos y exportación (Tabla~\ref{tab:topics}).
+El módulo \texttt{inference} contiene los métodos de la clase (pruebas, intervalos, Bayes, Binomial, Poisson), y
+cada uno se prueba contra los ejemplos resueltos de las notas del curso. Un cuaderno de Google Colab ejecuta el análisis completo en unos 15 segundos y guarda cada
 figura, tabla y número usado en este artículo. Las funciones son puras (nunca cambian sus entradas), toda
-verificación de probabilidades usa una tolerancia, y 188 pruebas de \texttt{pytest} comprueban las propiedades
+verificación de probabilidades usa una tolerancia, y 213 pruebas de \texttt{pytest} comprueban las propiedades
 estocásticas: las filas de $P$ suman uno, $\pi P=\pi$, los dos métodos estacionarios coinciden, la multiplicación
 manual es igual a la de NumPy y la misma semilla da la misma simulación. Al final, el cuaderno también ejecuta
 \RChecksPassed verificaciones reproducibles.
@@ -19,16 +20,17 @@ debajo de tres segundos.
 
 \subsection{Experimentos}
 \begin{itemize}
-\item \textbf{Media frente a esperanza (3b):} ingreso de $n=100{,}000$ adultos simulados frente a $\E[Y]$.
+\item \textbf{Media frente a esperanza (3b):} ingreso de $n=100{,}000$ adultos simulados frente a $\E[Y]$, con una
+prueba Z.
 \item \textbf{Independencia (6):} prueba chi-cuadrado sobre una muestra simulada de $n=1{,}000$ transiciones. (Los
 flujos reales se cuentan en miles de personas durante 30 años; una prueba sobre ellos rechazaría la independencia
 por cualquier efecto mínimo, así que probamos un tamaño de muestra realista y reportamos la $V$ de Cram\'er.)
 \item \textbf{Duraciones (8--10):} 20,000 episodios de desempleo simulados frente a las leyes geométrica y
-exponencial.
+exponencial; trabajadores que pierden el empleo, de 1,000, con las leyes Binomial, de Poisson y Normal.
 \item \textbf{LGN (12):} una persona seguida durante 200,000 meses; la proporción acumulada de meses en U y la
 probabilidad de seguir en U después de rachas de 1 a 5 meses.
 \item \textbf{TLC (11):} grupos de $n\in\{1,10,100\}$ personas seguidas durante 12 meses, 1,000 grupos de cada
-tamaño.
+tamaño; un intervalo chi-cuadrado para $\sigma$.
 \item \textbf{Error de Monte Carlo:} la proporción de desempleados después de 12 meses, estimada con
 $n\in\{100,\dots,25{,}600\}$ personas y 200 repeticiones por $n$; comparamos la raíz del error cuadrático medio
 (RMSE) con el valor exacto $\pi^{(0)}P^{12}$ y con la teoría $\sqrt{p(1-p)/n}$.

@@ -3,7 +3,9 @@
 
 This section develops the 20 course topics \cite{estrella2026,ross2019,grinstead1997,lipschutz2000} and connects each one
 to our case. Table~\ref{tab:topics} (Section~\ref{sec:design}) shows where each topic appears in the code and
-in the results.
+in the results. Wherever possible we use the methods of the course notes \cite{estrella2026,estrella2026chi}:
+relative frequencies, contingency tables, Bayes' theorem, the Binomial, Poisson and Normal laws, hypothesis tests
+in four steps and the chi-square distribution.
 
 \subsection{Random variable fundamentals}
 \topic{1} A \emph{random variable} is a function from the sample space to a set of values. Pick a random
@@ -12,7 +14,8 @@ number, we also use \emph{numeric} random variables built from $X_t$: the indica
 monthly income $Y=g(X_t)$, and the unemployment duration $T$.
 
 \topic{2} A finite random variable is described by its \emph{probability mass function} (PMF)
-$p(x)=P(X=x)$, with $p(x)\ge 0$ and $\sum_x p(x)=1$. From the stock data, the PMF of $X_t$ in \RPmfMonth is
+$p(x)=P(X=x)$, with $p(x)\ge 0$ and $\sum_x p(x)=1$. We use the frequency definition of probability (count of
+an event divided by the total). From the stock data, the PMF of $X_t$ in \RPmfMonth is
 $P(E)=\RPmfE$, $P(U)=\RPmfU$ and $P(N)=\RPmfN$.
 
 \topic{3} The \emph{expectation} of a finite random variable is $\E[V]=\sum_x v(x)\,p(x)$.
@@ -27,23 +30,33 @@ c^{*} = q\,B.
 Any premium above $c^{*}$ gives the insurer a positive expected advantage, like the house edge of a casino.
 \emph{(3b) Mean and expectation.} The expectation is a property of the model; the \emph{sample mean}
 $\bar V_n=\frac1n\sum_{k=1}^n V_k$ is a property of data. The sample mean is itself random; it gets close to
-$\E[V]$ only when $n$ is large (Topic 12).
+$\E[V]$ only when $n$ is large (Topic 12). To decide whether a sample mean agrees with $\E[V]$ we use the
+\emph{Z test in four steps}: (1) $H_0\!:\mu=\mu_0$ vs.\ $H_a\!:\mu\neq\mu_0$; (2) $Z=(\bar V_n-\mu_0)/(\sigma/\sqrt n)$;
+(3) reject if $|Z|>z_{\alpha/2}=\RZCritTwo$ ($\alpha=5\%$), or if the $p$-value is $\le\alpha$; (4) conclude.
+Not rejecting $H_0$ does not prove it: the difference can be explained by sampling error.
 
 \topic{4} The \emph{variance} $\Var(V)=\E[(V-\E[V])^2]=\E[V^2]-\E[V]^2$ measures spread and the
 \emph{standard deviation} $\sigma=\sqrt{\Var(V)}$ has the units of $V$. For the indicator of unemployment,
-a Bernoulli variable with $p=P(U)$, $\E=p$ and $\Var=p(1-p)$.
+a Bernoulli variable with $p=P(U)$, $\E=p$ and $\Var=p(1-p)$. From a sample we use the unbiased
+$s^2=\sum(x_k-\bar x)^2/(n-1)$ and the \emph{coefficient of variation} $\mathrm{CV}=(s/\bar x)\cdot100$.
 
 \subsection{Multivariate variables, transformations and types}
 \topic{5} The \emph{joint distribution} of $(X_t,X_{t+1})$ is $p(i,j)=P(X_t=i,X_{t+1}=j)$. We estimate it
-by dividing the flow counts by their total. The \emph{marginals} are the row and column sums:
-$p_X(i)=\sum_j p(i,j)$, $p_Y(j)=\sum_i p(i,j)$. For a chain, $p(i,j)=\pi_i P_{ij}$.
+by dividing the flow counts by their total. The flow table is a \emph{contingency table}: its cells are joint
+probabilities and its totals are the \emph{marginals} $p_X(i)=\sum_j p(i,j)$, $p_Y(j)=\sum_i p(i,j)$. The
+conditional probability $P(B\mid A)=P(A\cap B)/P(A)$ of the next state given the current one is exactly $P_{ij}$,
+and the multiplication rule $P(A\cap B)=P(A)P(B\mid A)$ gives $p(i,j)=\pi_i P_{ij}$. \emph{Bayes' theorem}
+answers the reverse question, where people in state $j$ came from:
+$P(X_t=i\mid X_{t+1}=j)=\pi_i P_{ij}/\sum_k \pi_k P_{kj}$.
 
 \topic{6} Two discrete variables are \emph{independent} if and only if the joint factorizes,
 $p(i,j)=p_X(i)\,p_Y(j)$ for all cells. Independence implies $\Cov(X,Y)=0$, but $\Cov=0$ does \emph{not} imply
 independence: if $D$ is uniform on $\{-1,0,1\}$ and $S=D^2$, then $\Cov(D,S)=\E[D^3]-\E[D]\E[D^2]=0$, yet $S$
-is a function of $D$. We test independence with Pearson's chi-square test,
-$\chi^2=\sum_{i,j}(O_{ij}-E_{ij})^2/E_{ij}$ with $E_{ij}=n\,p_X(i)p_Y(j)$ and $(r-1)(c-1)$ degrees of freedom,
-and report Cram\'er's $V=\sqrt{\chi^2/(n\,(\min(r,c)-1))}$, an effect size between 0 and 1.
+is a function of $D$. We test independence in four steps: (1) $H_0$: independent; (2) Pearson's statistic
+$\chi^2=\sum_{i,j}(O_{ij}-E_{ij})^2/E_{ij}$ with $E_{ij}=n\,p_X(i)p_Y(j)$; (3) reject if $\chi^2$ exceeds the
+right-tail critical value of the chi-square table with $(r-1)(c-1)$ degrees of freedom; (4) conclude. A larger
+$n$ lowers the Type II error $\beta$, so with millions of people any tiny effect is significant; we therefore
+also report Cram\'er's $V=\sqrt{\chi^2/(n\,(\min(r,c)-1))}$, an effect size between 0 and 1.
 
 \topic{7} A \emph{function of a random variable} $Y=g(X)$ has expectation $\E[g(X)]=\sum_x g(x)p(x)$. In
 general $\E[g(X)]\neq g(\E[X])$. If $g$ is concave, Jensen's inequality gives $\E[g(X)]\le g(\E[X])$. We use
@@ -61,26 +74,37 @@ P(T=k)=(1-p)^{k-1}p,\quad k=1,2,\dots\\
 \end{gathered}
 \label{eq:geom}
 \end{equation}
+Counting successes in $n$ independent Bernoulli trials gives the \emph{Binomial} law,
+$P(X=k)=\binom nk q^k(1-q)^{n-k}$, with $\E[X]=nq$ and $\Var(X)=nq(1-q)$; for large $n$ and small $q$ it is close
+to the \emph{Poisson} law $P(X=k)=\lambda^k e^{-\lambda}/k!$ with $\lambda=nq$. Our example: $X$ = job losers next
+month among $n=\RLosersWorkers$ employed workers, with $q=\hat P_{EU}$.
 
 \topic{9} A \emph{continuous} random variable has a density $f$ with $P(a<T\le b)=\int_a^b f$. The
 \emph{Exponential} law $f(x)=\lambda e^{-\lambda x}$, $x\ge0$, is the continuous version of the Geometric: with
 $\lambda=-\ln(1-p)$, $P(T_{\text{exp}}>k)=e^{-\lambda k}=(1-p)^k=P(T>k)$ at every whole month, so the
-Geometric is the Exponential rounded up. Both are \emph{memoryless}.
+Geometric is the Exponential rounded up. Both are \emph{memoryless}. The central continuous law is the
+\emph{Normal} $\mathcal N(\mu,\sigma^2)$, used through $Z=(X-\mu)/\sigma$. For a Binomial with large $n$,
+$X\approx\mathcal N(nq,\,nq(1-q))$ with the \emph{continuity correction}: $P(X\ge k)\approx P(Z\ge(k-0.5-nq)/\sqrt{nq(1-q)})$.
 
 \topic{10} The \emph{cumulative distribution function} (CDF) $F(x)=P(X\le x)$ is non-decreasing, right
 continuous, and goes from 0 to 1. For a discrete variable it is a staircase with jumps $p(x)$; for a continuous
-variable it is smooth with $F'=f$. Here $F_T(k)=1-(1-p)^k$ and $F_{\text{exp}}(x)=1-e^{-\lambda x}$.
+variable it is smooth with $F'=f$. Here $F_T(k)=1-(1-p)^k$ and $F_{\text{exp}}(x)=1-e^{-\lambda x}$. The
+cumulative Binomial table is also a CDF: $P(X\ge k)=1-F(k-1)$.
 
 \subsection{Asymptotics and computational randomness}
 \topic{11} The \emph{Central Limit Theorem} (CLT) says that for i.i.d.\ variables with mean $\mu$ and variance
 $\sigma^2$, $\sqrt{n}(\bar V_n-\mu)/\sigma$ converges in distribution to $\mathcal N(0,1)$. So averages of many
-people look Normal, with spread $\sigma/\sqrt n$, even when each person's value is very skewed.
+people look Normal, with spread $\sigma/\sqrt n$, even when each person's value is very skewed. The CLT is
+what justifies the Z statistic of the class. For Normal data, $(n-1)s^2/\sigma^2$ follows a chi-square law with
+$n-1$ degrees of freedom, which gives the confidence interval
+$(n-1)s^2/\chi^2_R<\sigma^2<(n-1)s^2/\chi^2_L$.
 
 \topic{12} The (weak) \emph{Law of Large Numbers} (LLN) says $P(|\bar V_n-\mu|>\varepsilon)\to0$ for every
 $\varepsilon>0$. For a regular Markov chain, an ergodic version holds: the share of months that one person
 spends in state $j$ converges to $\pi_j$ \cite{norris1997}. The LLN does \emph{not} say that a streak of bad
 luck must be compensated soon (the \emph{gambler's fallacy}). Old results are not corrected; they are
-\emph{diluted} by many new results.
+\emph{diluted} by many new results. We check it with the Z test for a proportion,
+$Z=(\hat p-p_0)/\sqrt{p_0(1-p_0)/n}$.
 
 \topic{13} Computers generate \emph{pseudo-random} numbers with deterministic algorithms. We use NumPy's
 PCG64 generator \cite{oneill2014} with a fixed seed (\RSeed): the same seed gives the same numbers, so every
@@ -103,7 +127,8 @@ and $\pi P$ is a probability vector. Because computers round, we check sums with
 
 \subsection{Markov chains and stationarity}
 \topic{18} The \emph{transition matrix} of a Markov chain collects the probabilities of
-\eqref{eq:markov}. Each row is the conditional PMF of the next state.
+\eqref{eq:markov}. Each row is the conditional PMF of the next state: the conditional probability table
+$P_{ij}=P(X_t=i\cap X_{t+1}=j)/P(X_t=i)$ of the flow contingency table.
 
 \topic{19} The \emph{state distribution} $\pi^{(t)}_j=P(X_t=j)$ evolves by the law of total probability:
 \begin{equation}
