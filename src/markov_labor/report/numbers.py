@@ -189,6 +189,43 @@ def _simulation_numbers(r: dict[str, Any]) -> dict[str, str]:
     return out
 
 
+def _class_method_numbers(r: dict[str, Any]) -> dict[str, str]:
+    """Hypothesis tests, Bayes, Binomial/Poisson/Normal and the chi-square interval (class methods)."""
+    income, duration, covid = r["income_z_test"], r["duration_z_test"], r["covid_z_test"]
+    losers, normal, interval = r["job_losers"], r["job_losers_normal"], r["clt_sigma_interval"]
+    streaks = r["streak_z_tests"].values()
+    return {
+        "RZIncome": num(income["z"], 2),
+        "RZIncomeP": num(income["p_value"], 2),
+        "RZCritTwo": num(income["critical"], 2),
+        "RZCritRight": num(covid["critical"], 3),
+        "RIncomeCV": pct(r["income_cv"] / 100, 1),
+        **{f"RBayes{s}": pct(r["bayes_from_u"][s], 1) for s in STATES},
+        "RChiCritical": num(r["chi2_critical"], 2),
+        "RChiDof": str(r["chi2_dof"]),
+        "RZDuration": num(duration["z"], 2),
+        "RZDurationP": num(duration["p_value"], 2),
+        "RLosersWorkers": f"{losers['workers']:,}",
+        "RLosersAtLeast": str(losers["at_least"]),
+        "RLosersMean": num(losers["mean"], 2),
+        "RLosersVar": num(losers["variance"], 2),
+        "RLosersSd": num(normal["sd"], 2),
+        "RLosersBinom": pct(losers["binomial_tail"]),
+        "RLosersPoisson": pct(losers["poisson_tail"]),
+        "RLosersNormal": pct(normal["probability"]),
+        "RLosersZ": num(normal["z"], 2),
+        "RCLTSigmaS": num(interval["s"], 4),
+        "RCLTSigmaLow": num(interval["low"], 4),
+        "RCLTSigmaHigh": num(interval["high"], 4),
+        "RCLTSigmaTheory": num(interval["theory"], 4),
+        "RCLTSigmaDof": str(interval["dof"]),
+        "RStreakZMax": num(max(abs(s["z"]) for s in streaks), 2),
+        "RStreakPMin": num(min(s["p_value"] for s in streaks), 2),
+        "RCovidZ": num(covid["z"], 0),
+        "RCovidN": f"{covid['n']:,}",
+    }
+
+
 def build_numbers(results: dict[str, Any], lang: str = "en") -> dict[str, str]:
     """All named numbers, formatted as plain text. Names are valid LaTeX macro names.
 
@@ -200,6 +237,7 @@ def build_numbers(results: dict[str, Any], lang: str = "en") -> dict[str, str]:
         **_story_numbers(results, lang),
         **_random_variable_numbers(results, lang),
         **_simulation_numbers(results),
+        **_class_method_numbers(results),
     }
     bad = [name for name in numbers if not MACRO_NAME.match(name)]
     if bad:

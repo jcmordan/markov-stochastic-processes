@@ -57,6 +57,21 @@ def test_key_story_numbers_are_present(numbers):
         assert name in numbers
 
 
+def test_class_method_numbers_are_present_and_formatted(numbers):
+    # Hypothesis tests (four steps), Bayes, Binomial/Poisson/Normal and the chi-square interval for sigma
+    for name in ("RZIncome", "RZIncomeP", "RZCritTwo", "RZCritRight", "RIncomeCV", "RBayesE", "RBayesU",
+                 "RBayesN", "RChiCritical", "RChiDof", "RZDuration", "RZDurationP", "RLosersWorkers",
+                 "RLosersAtLeast", "RLosersMean", "RLosersVar", "RLosersBinom", "RLosersPoisson",
+                 "RLosersNormal", "RLosersZ", "RLosersSd", "RCLTSigmaS", "RCLTSigmaLow", "RCLTSigmaHigh",
+                 "RCLTSigmaTheory", "RCLTSigmaDof", "RStreakZMax", "RStreakPMin", "RCovidZ", "RCovidN"):
+        assert name in numbers, name
+    assert numbers["RZCritTwo"] == "1.96"
+    assert numbers["RZCritRight"] == "1.645"
+    assert numbers["RChiCritical"] == "9.49"
+    assert numbers["RBayesE"].endswith("%")
+    assert float(numbers["RCLTSigmaLow"]) < float(numbers["RCLTSigmaTheory"]) < float(numbers["RCLTSigmaHigh"])
+
+
 def test_latex_escapes_percent_and_dollar():
     tex = nb.to_latex_macros({"RTest": "$5 and 5%"})
     assert r"\newcommand{\RTest}{\$5 and 5\%\xspace}" in tex
