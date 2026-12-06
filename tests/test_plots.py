@@ -180,6 +180,31 @@ def test_chart_for_a_region_outside_the_support_builds_with_nothing_highlighted(
         plt.close(fig)
 
 
+def test_pmf_chart_defaults_are_unchanged_without_overrides():
+    fig = plots.plot_pmf(PI, "PMF")
+    try:
+        ax = fig.axes[0]
+        assert ax.get_ylabel() == "Probability"
+        assert [t.get_text() for t in ax.get_xticklabels()] == [
+            f"{s}\n{plots.STATE_NAMES[s]}" for s in plots.STATES]
+        assert [t.get_text() for t in ax.texts] == [f"{p:.1%}" for p in PI]
+    finally:
+        plt.close(fig)
+
+
+def test_pmf_chart_overrides_set_y_label_ticks_and_bar_labels():
+    fig = plots.plot_pmf(PI, "PMF", ylabel="Chance", tick_labels=["Employed", "Unemployed", "Not in the labor force"],
+                         bar_labels=["a", "b", "c"])
+    try:
+        ax = fig.axes[0]
+        assert ax.get_ylabel() == "Chance"
+        assert [t.get_text() for t in ax.get_xticklabels()] == ["Employed", "Unemployed", "Not in the labor force"]
+        assert [t.get_text() for t in ax.texts] == ["a", "b", "c"]
+        assert [p.get_facecolor()[:3] for p in ax.patches] == [to_rgb(plots.STATE_COLORS[s]) for s in plots.STATES]
+    finally:
+        plt.close(fig)
+
+
 def test_state_and_period_colors_are_distinct():
     colors = list(plots.STATE_COLORS.values()) + list(plots.PERIOD_COLORS.values())
     assert len(set(colors)) == len(colors)

@@ -108,7 +108,7 @@ def _plural(value: float, word: str) -> str:
     return f"{_fmt(value)} {word}" + ("" if value == 1 else "s")
 
 
-def _percent(probability: float) -> str:
+def percent_text(probability: float) -> str:
     """'7.92%' (3 significant digits); a value under 0.0001% is named, never printed as 1e-06."""
     if probability == 0:
         return "0%"
@@ -126,10 +126,10 @@ def headline_text(probability: float) -> str:
     if probability >= ALMOST_CERTAIN_FROM:
         return "Almost certain (over 99.5%)"
     if probability < ONE_IN_N_BELOW:
-        return f"About a {_percent(probability)} chance (roughly 1 in {round(1 / probability):,})"
+        return f"About a {percent_text(probability)} chance (roughly 1 in {round(1 / probability):,})"
     tenths = round(probability * TENTHS)
     odds = "nearly every time" if tenths >= TENTHS else f"about {tenths} in {TENTHS}"
-    return f"About a {_percent(probability)} chance ({odds})"
+    return f"About a {percent_text(probability)} chance ({odds})"
 
 
 def _region(q: _Question) -> str:
@@ -178,30 +178,32 @@ def _figure(q: _Question, result: calc.CalculatorResult) -> Figure:
                else "Months until an unemployed person finds work"),
         xlabel="Number of workers who lose their job" if jobs else "Months until finding work",
         ylabel=CHANCE_LABEL if result.kind == calc.DISCRETE else CURVE_HEIGHT_LABEL,
-        region_label=f"{region[0].upper()}{region[1:]} ({_percent(result.probability)})")
+        region_label=f"{region[0].upper()}{region[1:]} ({percent_text(result.probability)})")
 
 
 # ---------------------------------------------------------------------------
 # Input checks (plain messages first; the calculator checks stay as a second net)
 # ---------------------------------------------------------------------------
 
-def _number(value: float | None, message: str) -> float:
+def number(value: float | None, message: str) -> float:
+    """The value as a float; None, bool, text, NaN and infinity raise a ValueError with `message`."""
     if value is None or isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
         raise _InputError(message)
     return float(value)
 
 
-def _whole(value: float | None, message: str, minimum: int, maximum: float = math.inf) -> int:
-    number = _number(value, message)
-    if not (number.is_integer() and minimum <= number <= maximum):
+def whole(value: float | None, message: str, minimum: int, maximum: float = math.inf) -> int:
+    """The value as a whole number from `minimum` to `maximum`; anything else raises a ValueError with `message`."""
+    checked = number(value, message)
+    if not (checked.is_integer() and minimum <= checked <= maximum):
         raise _InputError(message)
-    return int(number)
+    return int(checked)
 
 
 def _chance(method: str, scenario: str, pct: float | None) -> float:
     """Percent typed in the page -> fraction, checked for the scenario and the method."""
     message = JOB_CHANCE_MESSAGE if scenario == JOBS else EXIT_CHANCE_MESSAGE
-    value = _number(pct, message)
+    value = number(pct, message)
     if scenario == JOBS and not 0 <= value <= PERCENT:
         raise _InputError(message)
     if scenario == TIME and not 0 < value <= PERCENT:
@@ -225,19 +227,19 @@ def _point(method: str, scenario: str, value: float | None, label: str) -> float
     """One point: k (label '') or the 'from' / 'to' ends of 'between'. Every point has an upper limit."""
     if scenario == JOBS:
         message = _point_message(label, JOB_RANGE, JOB_POINT_MESSAGE)
-        return float(_whole(value, message, 0, calc.MAX_TRIALS))
+        return float(whole(value, message, 0, calc.MAX_TRIALS))
     if method == "exponential":
         return _continuous_point(value, label)
     message = _point_message(label, MONTH_RANGE, MONTH_POINT_MESSAGE)
-    return float(_whole(value, message, 1, MAX_MONTHS))
+    return float(whole(value, message, 1, MAX_MONTHS))
 
 
 def _continuous_point(value: float | None, label: str) -> float:
     message = _point_message(label, TIME_RANGE, TIME_POINT_MESSAGE)
-    number = _number(value, message)
-    if not 0 <= number <= MAX_MONTHS:
+    months = number(value, message)
+    if not 0 <= months <= MAX_MONTHS:
         raise _InputError(message)
-    return number
+    return months
 
 
 def _check(scenario: str, method: str, query: str, workers: float | None, chance_pct: float | None,
@@ -248,7 +250,7 @@ def _check(scenario: str, method: str, query: str, workers: float | None, chance
     if query not in calc.QUERIES:
         raise _InputError(QUESTION_MESSAGE)
     method = method if method in METHODS[scenario] else DEFAULT_METHOD[scenario]
-    n = _whole(workers, WORKERS_MESSAGE, 1, calc.MAX_TRIALS) if scenario == JOBS else 1
+    n = whole(workers, WORKERS_MESSAGE, 1, calc.MAX_TRIALS) if scenario == JOBS else 1
     chance = _chance(method, scenario, chance_pct)
     if method == "poisson" and n * chance > calc.MAX_RATE:
         raise _InputError(TOO_MANY_MESSAGE)
