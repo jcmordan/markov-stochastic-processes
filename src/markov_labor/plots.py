@@ -316,22 +316,27 @@ def _calculator_curve(ax: Axes, x: np.ndarray, y: np.ndarray, inside: np.ndarray
     ax.set_ylabel("Density")
 
 
-def plot_calculator(result: CalculatorResult) -> Figure:
+def plot_calculator(result: CalculatorResult, *, title: str | None = None, xlabel: str | None = None,
+                    ylabel: str | None = None, region_label: str | None = None) -> Figure:
     """Probability calculator: PMF bars (discrete) or density curve (continuous), region highlighted.
 
     The region is drawn in a second color AND named in the legend and the title, so color is
     never the only clue. `result` is a calculator.CalculatorResult.
+    The keyword-only overrides replace the default texts (the web app uses plain words);
+    left as None, the texts stay as the notebook panel shows them.
     """
     x, y = np.asarray(result.chart_x), np.asarray(result.chart_y)
     inside = (x >= result.region_low) & (x <= result.region_high)
     label = f"{result.event} = {result.probability:.4g}"
     fig, (ax,) = _new()
     if result.kind == "discrete":
-        _calculator_bars(ax, x, y, inside, label)
+        _calculator_bars(ax, x, y, inside, region_label or label)
     else:
-        _calculator_curve(ax, x, y, inside, result, label)
-    ax.set_xlabel("Value")
-    ax.set_title(f"{result.title}: {label}")
+        _calculator_curve(ax, x, y, inside, result, region_label or label)
+    if ylabel is not None:
+        ax.set_ylabel(ylabel)
+    ax.set_xlabel(xlabel if xlabel is not None else "Value")
+    ax.set_title(title if title is not None else f"{result.title}: {label}")
     ax.legend(loc="upper right")
     return fig
 

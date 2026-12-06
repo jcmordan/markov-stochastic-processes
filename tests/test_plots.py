@@ -120,6 +120,38 @@ def test_continuous_calculator_chart_for_the_normal_approximation_and_a_single_p
             plt.close(fig)
 
 
+@pytest.mark.parametrize("kwargs", [
+    {"distribution": "binomial", "query": "at_least", "n": 1000, "p": 0.0141, "k": 20},
+    {"distribution": "exponential", "query": "between", "rate": 0.5, "a": 1.0, "b": 3.0},
+])
+def test_calculator_chart_text_can_be_replaced_with_plain_words(kwargs):
+    result = calculator.calculate(**kwargs)
+    fig = plots.plot_calculator(result, title="Plain title", xlabel="Plain x", ylabel="Plain y",
+                                region_label="Plain region")
+    try:
+        ax = fig.axes[0]
+        assert ax.get_title() == "Plain title"
+        assert ax.get_xlabel() == "Plain x"
+        assert ax.get_ylabel() == "Plain y"
+        assert "Plain region" in _legend_texts(fig)
+        assert not any(result.event in text for text in _legend_texts(fig))
+    finally:
+        plt.close(fig)
+
+
+def test_calculator_chart_defaults_are_unchanged_without_overrides():
+    result = calculator.calculate("binomial", "at_least", n=1000, p=0.0141, k=20)
+    fig = plots.plot_calculator(result)
+    try:
+        ax = fig.axes[0]
+        assert ax.get_xlabel() == "Value"
+        assert ax.get_ylabel() == "Probability  P(X = k)"
+        assert ax.get_title() == f"{result.title}: {result.event} = {result.probability:.4g}"
+        assert f"{result.event} = {result.probability:.4g}" in _legend_texts(fig)
+    finally:
+        plt.close(fig)
+
+
 def _highlighted(fig) -> list:
     return [p for p in fig.axes[0].patches if p.get_facecolor()[:3] == to_rgb(plots.STATE_COLORS["E"])]
 
