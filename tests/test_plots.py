@@ -200,6 +200,7 @@ def test_pmf_chart_overrides_set_y_label_ticks_and_bar_labels():
         assert ax.get_ylabel() == "Chance"
         assert [t.get_text() for t in ax.get_xticklabels()] == ["Employed", "Unemployed", "Not in the labor force"]
         assert [t.get_text() for t in ax.texts] == ["a", "b", "c"]
+        assert [p.get_height() for p in ax.patches] == pytest.approx(list(PI))
         assert [p.get_facecolor()[:3] for p in ax.patches] == [to_rgb(plots.STATE_COLORS[s]) for s in plots.STATES]
     finally:
         plt.close(fig)

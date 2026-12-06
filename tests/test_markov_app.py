@@ -1,6 +1,8 @@
 """Tests for markov_labor.markov_app: pure Markov answers for the probability web app (no Gradio)."""
+import importlib
 import math
 import re
+import sys
 
 import matplotlib
 
@@ -55,11 +57,36 @@ def test_input_matrices_are_never_changed():
         assert np.array_equal(matrix, before[key])
 
 
+def _bar_heights(figure) -> np.ndarray:
+    return np.array([patch.get_height() for patch in figure.axes[0].patches])
+
+
 @pytest.mark.parametrize("period", ["normal", "covid"])
-def test_long_run_shares_equal_the_stationary_distribution(period):
-    shares = markov_app.long_run_shares(MATRICES[period])
-    assert np.allclose(shares, markov.stationary_by_eigenvector(MATRICES[period]), atol=PROB_TOL, rtol=0)
-    assert abs(shares.sum() - 1.0) < PROB_TOL
+def test_long_run_shares_solve_the_balance_equations_by_an_independent_route(period):
+    P = MATRICES[period]
+    shares = markov_app.long_run_shares(P)
+    assert np.allclose(shares, markov.stationary_by_linear_system(P), atol=PROB_TOL, rtol=0)
+    assert np.allclose(shares @ P, shares, atol=PROB_TOL, rtol=0)  # pi P = pi
+    assert abs(shares.sum() - 1.0) < PROB_TOL and (shares >= 0).all()
+
+
+def test_long_run_shares_match_a_hand_solved_matrix():
+    P = np.array([[0.5, 0.5, 0.0], [0.25, 0.5, 0.25], [0.0, 0.5, 0.5]])  # solved by hand: (1/4, 1/2, 1/4)
+    assert np.allclose(markov_app.long_run_shares(P), [0.25, 0.5, 0.25], atol=PROB_TOL, rtol=0)
+
+
+@pytest.mark.parametrize("period", ["normal", "covid"])
+def test_long_run_chart_draws_the_shares_of_the_chosen_period(period):
+    answer = _ask(scenario=LONG, period=period)
+    assert np.allclose(_bar_heights(answer.figure), markov.stationary_by_linear_system(MATRICES[period]),
+                       atol=PROB_TOL, rtol=0)
+
+
+@pytest.mark.parametrize("status", STATES)
+def test_n_month_chart_draws_the_chances_of_the_chosen_status_row(status):
+    answer = _ask(status=status, months=12, period="covid")
+    expected = linalg.matrix_power(P_COVID, 12)[STATES.index(status)]
+    assert np.allclose(_bar_heights(answer.figure), expected, atol=PROB_TOL, rtol=0)
 
 
 @pytest.mark.parametrize("status, target, today", [
@@ -186,6 +213,39 @@ def test_a_matrix_that_is_not_stochastic_gives_an_input_error_not_a_traceback():
     assert answer.headline.startswith("Input error:") and answer.figure is None
 
 
+def test_a_long_run_matrix_that_is_not_stochastic_gives_one_input_error_line_and_no_figure():
+    answer = _ask(scenario=LONG, matrices={"normal": np.ones((3, 3)), "covid": P_COVID})
+    assert answer.headline.startswith("Input error: ") and "\n" not in answer.headline
+    assert answer.math == "" and answer.figure is None
+
+
+@pytest.mark.parametrize("bad", [["normal"], {"normal": 1}, ("covid",), 3, b"normal"])
+def test_an_unhashable_or_non_text_period_gives_the_period_message(bad):
+    for scenario in (NMONTH, LONG):
+        answer = _ask(period=bad, scenario=scenario)
+        assert answer.headline == f"Input error: {markov_app.PERIOD_MESSAGE}"
+        assert answer.math == "" and answer.figure is None
+
+
+@pytest.mark.parametrize("kwargs, message", [
+    ({"status": ["E"]}, markov_app.STATUS_MESSAGE), ({"status": {"E": 1}}, markov_app.STATUS_MESSAGE),
+    ({"scenario": [NMONTH]}, calculator_app.SCENARIO_MESSAGE),
+    ({"scenario": {NMONTH: 1}}, calculator_app.SCENARIO_MESSAGE)])
+def test_an_unhashable_status_or_scenario_gives_its_plain_message(kwargs, message):
+    assert _ask(**kwargs).headline == f"Input error: {message}"
+
+
+def test_every_message_the_module_can_show_is_in_the_plain_language_checked_page_texts():
+    from markov_labor import calculator_web
+
+    constants = {name: value for name, value in vars(markov_app).items()
+                 if name.endswith(("_MESSAGE", "_LABEL")) and isinstance(value, str)}
+    constants["SCENARIO_MESSAGE"] = calculator_app.SCENARIO_MESSAGE
+    assert len(constants) >= 8
+    missing = [name for name, value in constants.items() if value not in calculator_web.PAGE_TEXTS]
+    assert missing == []
+
+
 def test_missing_other_period_skips_the_comparison_line():
     answer = _ask(matrices={"normal": P_NORMAL})
     assert answer.figure is not None and "With COVID-shock rules" not in answer.headline
@@ -198,9 +258,11 @@ def test_choices_are_plain_words_mapped_to_keys():
     assert markov_app.DEFAULT_MARKOV_MONTHS == 6
 
 
-def test_the_module_does_not_import_gradio():
-    source = (markov_app.__file__ and open(markov_app.__file__, encoding="utf-8").read())
-    assert "gradio" not in source
+def test_the_module_loads_and_answers_with_gradio_blocked(monkeypatch):
+    monkeypatch.setitem(sys.modules, "gradio", None)  # any import of gradio now raises ImportError
+    reloaded = importlib.reload(markov_app)
+    assert reloaded.answer_markov(NMONTH, "E", 6, "normal", MATRICES).figure is not None
+    assert reloaded.answer_markov(LONG, "E", 6, "covid", MATRICES).figure is not None
 
 
 def test_public_text_helpers_keep_their_behaviour():

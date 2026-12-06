@@ -43,11 +43,16 @@ CHANCE_LABEL = "Chance"
 SHARE_LABEL = "Share of adults"
 
 
-def status_chances(status: str, months: int, P: np.ndarray) -> np.ndarray:
-    """Chance of each status (E, U, N) after `months` months, for a worker in `status` today (Topic 19)."""
+def _start_vector(status: str) -> np.ndarray:
+    """The start vector of a worker who is in `status` today: 1 for that status, 0 for the others."""
     start = np.zeros(len(STATES))
     start[STATES.index(status)] = 1.0
-    return markov.distribution_path(start, P, months)[-1]
+    return start
+
+
+def status_chances(status: str, months: int, P: np.ndarray) -> np.ndarray:
+    """Chance of each status (E, U, N) after `months` months, for a worker in `status` today (Topic 19)."""
+    return markov.distribution_path(_start_vector(status), P, months)[-1]
 
 
 def long_run_shares(P: np.ndarray) -> np.ndarray:
@@ -93,7 +98,7 @@ def _bar_figure(values: np.ndarray, title: str, ylabel: str) -> Figure:
 def _matrix_for(period: str, matrices: Mapping[str, np.ndarray] | None) -> np.ndarray:
     if not matrices:
         raise ValueError(NO_MATRICES_MESSAGE)
-    if period not in _PERIOD_NAMES:
+    if not isinstance(period, str) or period not in _PERIOD_NAMES:
         raise ValueError(PERIOD_MESSAGE)
     if period not in matrices:
         raise ValueError(NO_MATRICES_MESSAGE)
@@ -128,11 +133,9 @@ def _n_months_answer(status: str, months: int, period: str, matrices: Mapping[st
     if other is not None:
         other_row = status_chances(status, months, matrices[other])
         lines.append(_comparison(other, float(other_row[STATES.index(target)])))
-    start = np.zeros(len(STATES))
-    start[STATES.index(status)] = 1.0
     details = ["**Show the math**", f"- Rules: {data.PERIODS[period].label}",
                "- Matrix P (rows = today, columns = next month):", _matrix_text(P),
-               f"- Start vector π(0) = ({_vector_text(start)})",
+               f"- Start vector π(0) = ({_vector_text(_start_vector(status))})",
                f"- π(n) = π(0) Pⁿ, with n = {months}",
                f"- Result π({months}) = ({_vector_text(row)})"]
     title = f"If {_lower(status)} today: chances in {_months_text(months)} ({_PERIOD_NAMES[period]})"

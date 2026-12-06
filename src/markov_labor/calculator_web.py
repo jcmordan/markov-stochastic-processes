@@ -19,7 +19,8 @@ import numpy as np
 
 from markov_labor import calculator_app as app
 from markov_labor import markov_app
-from markov_labor.calculator_app import JOBS, TIME
+from markov_labor.calculator_app import JOBS, SCENARIO_MESSAGE, TIME
+from markov_labor.markov_web import MARKOV_EXTRAS, MarkovDefaults, markov_of, markov_values, markov_visibility
 
 if TYPE_CHECKING:  # typing only: Gradio is never imported at module load
     import gradio as gr
@@ -79,13 +80,15 @@ INPUT_LABELS: dict[str, dict[str, str]] = {
            "k": "Month", "a": "From month", "b": "To month"},
 }
 INPUT_NAMES = ("workers", "chance", "k", "a", "b")
-EXTRA_NAMES = ("question", "status", "months", "period", "advanced")  # the other parts that show or hide
+EXTRA_NAMES = MARKOV_EXTRAS  # the other parts that show or hide
 
 PAGE_TEXTS: tuple[str, ...] = (
     APP_TITLE, HEADER, SCENARIO_LABEL, QUESTION_LABEL, METHOD_LABEL, ADVANCED_LABEL, MATH_LABEL, CHART_LABEL,
     SHOW_BUTTON, RESET_BUTTON, HEADLESS_MESSAGE, GRADIO_MISSING_BUILD, GRADIO_MISSING_LAUNCH, BUILT_MESSAGE,
     SHARE_FAILED, SHARE_WARNING, PIP_TIMEOUT_MESSAGE,
-    markov_app.STATUS_LABEL, markov_app.MONTHS_LABEL, markov_app.PERIOD_LABEL,
+    SCENARIO_MESSAGE,
+    *(value for name, value in vars(markov_app).items()  # every Markov message and label on the page
+      if name.endswith(("_MESSAGE", "_LABEL")) and isinstance(value, str)),
     *(label for label, _key in markov_app.STATUS_CHOICES + markov_app.PERIOD_CHOICES),
     *(label for label, _key in SCENARIO_CHOICES),
     *(label for choices in (*METHOD_CHOICES.values(), *QUESTION_CHOICES.values()) for label, _key in choices),
@@ -96,16 +99,6 @@ APP_CSS = """
 .results-column { min-height: 360px; }
 .headline h2 { font-size: 1.8rem; font-weight: 700; }
 """
-
-
-@dataclass(frozen=True, eq=False)
-class MarkovDefaults:
-    """The two fitted matrices and the starting inputs of the Markov questions (matrices in, never data)."""
-
-    matrices: Mapping[str, np.ndarray]  # period key ("normal", "covid") -> 3x3 transition matrix
-    status: str = "E"
-    months: int = markov_app.DEFAULT_MARKOV_MONTHS
-    period: str = "normal"
 
 
 @dataclass(frozen=True)
@@ -156,15 +149,7 @@ def visible_inputs(scenario: str, question: str) -> dict[str, bool]:
 
 def page_visibility(scenario: str, question: str) -> dict[str, bool]:
     """Which inputs show for the scenario: the five number boxes plus question, status, months, rules, method."""
-    markov = scenario in markov_app.MARKOV_SCENARIOS
-    n_months = scenario == markov_app.SCENARIO_N_MONTHS
-    return {**visible_inputs(scenario, question), "question": not markov, "status": n_months,
-            "months": n_months, "period": markov, "advanced": not markov}
-
-
-def markov_of(defaults: AppDefaults) -> MarkovDefaults:
-    """The Markov starting inputs; with none given the page still opens and says the matrices are missing."""
-    return defaults.markov if defaults.markov is not None else MarkovDefaults({})
+    return {**visible_inputs(scenario, question), **markov_visibility(scenario)}
 
 
 # ---------------------------------------------------------------------------
@@ -232,9 +217,8 @@ def scenario_updates(defaults: AppDefaults, scenario: str) -> tuple[dict[str, An
 def reset_inputs(defaults: AppDefaults) -> tuple[dict[str, Any], ...]:
     """Updates for scenario, method, question, the number boxes, status, months and rules: the first screen."""
     gr = import_gradio()
-    mk = markov_of(defaults)
     return (gr.update(value=START_SCENARIO), *scenario_updates(defaults, JOBS),
-            *(gr.update(value=value) for value in (mk.status, mk.months, mk.period)))
+            *(gr.update(value=value) for value in markov_values(defaults)))
 
 
 # ---------------------------------------------------------------------------
@@ -262,7 +246,8 @@ def build_app(defaults: AppDefaults) -> gr.Blocks:
                 with gr.Accordion(MATH_LABEL, open=False):
                     math = gr.Markdown()
         plot = gr.Plot(label=CHART_LABEL)
-        last_figure = gr.State(None)  # per visitor: the chart to close when the next answer replaces it
+        # per visitor: the chart to close when the next answer replaces it, or when the visitor leaves
+        last_figure = gr.State(None, delete_callback=close_previous_figure)
         _wire(demo, defaults, inputs, advanced, (headline, math, plot), buttons, last_figure)
     return demo
 

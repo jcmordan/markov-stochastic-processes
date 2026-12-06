@@ -1,5 +1,6 @@
 """The Gradio page of the web app: layout, reset, launch rules and the missing-Gradio fallback."""
 import importlib.util
+import inspect
 import os
 import subprocess
 import sys
@@ -350,12 +351,78 @@ def test_the_page_has_its_telemetry_switched_off(gr, demo):
     assert demo.analytics_enabled is False
 
 
-def test_build_app_gets_gradio_only_through_import_gradio(gr, monkeypatch):
+def test_the_page_state_closes_a_visitors_chart_when_the_visitor_leaves(gr, demo):
+    (state,) = _blocks_of(demo, gr.State)
+    assert state.delete_callback is web.close_previous_figure
+    figure = plt.figure()
+    state.delete_callback(figure)
+    assert not plt.fignum_exists(figure.number)
+
+
+def _show_events(demo, gr):
+    """Every event that calls the answer handler: they all end by writing the visitor's chart state."""
+    events = [fn for fn in demo.fns.values() if fn.outputs and isinstance(fn.outputs[-1], gr.State)]
+    assert len(events) >= 8  # page load, five controls, six number boxes, the button, and after Reset
+    return events
+
+
+def _name_of(component):
+    """The page name (as in `INPUT_NAMES` / `EXTRA_NAMES`) of a component, found from its label."""
+    labels = {**{label: name for name, label in web.INPUT_LABELS[app.JOBS].items()},
+              web.QUESTION_LABEL: "question", markov_app.STATUS_LABEL: "status",
+              markov_app.MONTHS_LABEL: "months", markov_app.PERIOD_LABEL: "period",
+              web.ADVANCED_LABEL: "advanced", web.METHOD_LABEL: "method", web.SCENARIO_LABEL: "scenario"}
+    return labels[component.label]
+
+
+def test_every_answer_event_sends_the_handler_inputs_in_the_order_of_its_parameters(gr, demo):
+    parameters = [name for name, p in inspect.signature(web.show_answer).parameters.items()
+                  if p.kind is not inspect.Parameter.KEYWORD_ONLY]  # `matrices` is passed by the page itself
+    assert parameters[-1] == "previous"
+    for event in _show_events(demo, gr):
+        assert isinstance(event.inputs[-1], gr.State)
+        assert [_name_of(c) for c in event.inputs[:-1]] == parameters[:-1]
+
+
+def test_every_answer_event_writes_the_handler_outputs_in_the_order_it_returns_them(gr, demo):
+    for event in _show_events(demo, gr):
+        headline, math, plot, *updated, state = event.outputs
+        assert isinstance(headline, gr.Markdown) and isinstance(math, gr.Markdown) and isinstance(plot, gr.Plot)
+        assert [_name_of(c) for c in updated] == [*web.INPUT_NAMES, *web.EXTRA_NAMES]
+        assert isinstance(state, gr.State)
+
+
+@pytest.mark.parametrize("scenario", [N_MONTHS, LONG_RUN, app.JOBS, app.TIME])
+def test_the_page_handler_answers_each_scenario_and_fills_every_output_it_names(gr, demo, scenario):
+    for event in _show_events(demo, gr):
+        values = {_name_of(c): c.value for c in event.inputs[:-1]}
+        values["scenario"] = scenario
+        if scenario in app.SCENARIOS:
+            start = web.scenario_values(DEFAULTS, scenario)
+            values.update(method=start.method, question=start.question, workers=start.workers,
+                          chance=start.chance, k=start.k, a=start.a, b=start.b)
+        order = [_name_of(c) for c in event.inputs[:-1]]
+        result = event.fn(*(values[name] for name in order), None)
+        assert len(result) == len(event.outputs)
+        assert result[0].startswith("## ") and result[1].startswith("**Show the math**")
+        assert result[2] is not None and result[-1] is result[2]
+        shows = web.page_visibility(scenario, values["question"])
+        for component, update in zip(event.outputs[3:-1], result[3:-1]):
+            assert update["visible"] == shows[_name_of(component)]
+        plt.close(result[2])
+
+
+def test_build_app_gets_gradio_only_through_import_gradio(monkeypatch):
     calls: list[int] = []
-    real = web.import_gradio
-    monkeypatch.setattr(web, "import_gradio", lambda: calls.append(1) or real())
-    assert isinstance(web.build_app(DEFAULTS), gr.Blocks)
-    assert calls
+
+    def blocked():
+        calls.append(1)
+        raise ImportError("no gradio here")
+
+    monkeypatch.setattr(web, "import_gradio", blocked)
+    with pytest.raises(ImportError):
+        web.build_app(DEFAULTS)
+    assert calls == [1]
 
 
 def test_the_page_has_the_markov_inputs_with_the_n_month_defaults(gr, demo):
@@ -515,6 +582,27 @@ def test_a_markov_input_error_clears_the_chart_and_the_state_and_closes_the_prev
 def test_a_markov_question_without_matrices_gives_one_plain_error(fake_gr):
     headline, _math, figure, *_ = _ask(N_MONTHS, matrices=None)
     assert headline == f"Input error: {markov_app.NO_MATRICES_MESSAGE}" and figure is None
+
+
+def test_the_page_defaults_hold_read_only_copies_of_the_matrices():
+    mine = {"normal": P_NORMAL.copy(), "covid": P_COVID.copy()}
+    defaults = web.MarkovDefaults(mine)
+    with pytest.raises(ValueError):
+        defaults.matrices["normal"][0, 0] = 0.0
+    mine["normal"][0, 0] = 0.0  # the caller's own array is still theirs to change ...
+    assert defaults.matrices["normal"][0, 0] == P_NORMAL[0, 0]  # ... and the page default does not follow
+    assert mine["covid"].flags.writeable and defaults.matrices["covid"] is not mine["covid"]
+
+
+def test_the_page_defaults_still_answer_with_read_only_matrices():
+    headline, *_ = _answer_with(web.MarkovDefaults({"normal": P_NORMAL, "covid": P_COVID}).matrices)
+    assert headline.startswith("## About a ")
+
+
+def _answer_with(matrices):
+    result = markov_app.answer_markov(N_MONTHS, "E", 6, "normal", matrices)
+    plt.close(result.figure)
+    return result
 
 
 def test_every_new_label_is_in_the_plain_text_list():
