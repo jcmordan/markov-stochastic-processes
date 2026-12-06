@@ -297,6 +297,42 @@ def plot_cdfs(curves: Mapping[str, tuple[np.ndarray, np.ndarray, str]], title: s
     return fig
 
 
+def _calculator_bars(ax: Axes, x: np.ndarray, y: np.ndarray, inside: np.ndarray, label: str) -> None:
+    width = float(x[1] - x[0]) if len(x) > 1 else 1.0
+    ax.bar(x[~inside], y[~inside], width=0.9 * width, color=STATE_COLORS["U"], label="Other values")
+    ax.bar(x[inside], y[inside], width=0.9 * width, color=STATE_COLORS["E"], label=label)
+    ax.set_ylabel("Probability  P(X = k)")
+
+
+def _calculator_curve(ax: Axes, x: np.ndarray, y: np.ndarray, inside: np.ndarray,
+                      result, label: str) -> None:
+    ax.plot(x, y, color=REFERENCE, lw=LINE_WIDTH, label="Density")
+    ax.fill_between(x, y, where=inside, interpolate=True, color=STATE_COLORS["E"], alpha=0.55, label=label)
+    if result.region_low == result.region_high:  # one point: an area of width 0, so mark the line
+        ax.axvline(result.region_low, color=STATE_COLORS["E"], lw=LINE_WIDTH)
+    ax.set_ylabel("Density")
+
+
+def plot_calculator(result) -> Figure:
+    """Probability calculator: PMF bars (discrete) or density curve (continuous), region highlighted.
+
+    The region is drawn in a second color AND named in the legend and the title, so color is
+    never the only clue. `result` is a calculator.CalculatorResult.
+    """
+    x, y = np.asarray(result.chart_x), np.asarray(result.chart_y)
+    inside = (x >= result.region_low) & (x <= result.region_high)
+    label = f"{result.event} = {result.probability:.4g}"
+    fig, (ax,) = _new()
+    if result.kind == "discrete":
+        _calculator_bars(ax, x, y, inside, label)
+    else:
+        _calculator_curve(ax, x, y, inside, result, label)
+    ax.set_xlabel("Value")
+    ax.set_title(f"{result.title}: {label}")
+    ax.legend(loc="upper right")
+    return fig
+
+
 # ---------------------------------------------------------------------------
 # Topics 11-13 and Monte Carlo
 # ---------------------------------------------------------------------------

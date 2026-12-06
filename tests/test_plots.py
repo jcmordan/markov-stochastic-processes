@@ -9,7 +9,9 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 import pytest  # noqa: E402
 
-from markov_labor import exports, markov, plots  # noqa: E402
+from matplotlib.colors import to_rgb  # noqa: E402
+
+from markov_labor import calculator, exports, markov, plots  # noqa: E402
 
 P = np.array([[0.95, 0.02, 0.03], [0.25, 0.55, 0.20], [0.05, 0.02, 0.93]])
 PI = markov.stationary_by_eigenvector(P)
@@ -66,6 +68,56 @@ def test_chart_builds_with_content_and_saves(name: str, tmp_path: Path):
         assert pdf.stat().st_size > 0 and png.stat().st_size > 0
     finally:
         plt.close(fig)
+
+
+def _legend_texts(fig) -> list[str]:
+    return [t.get_text() for t in fig.axes[0].get_legend().get_texts()]
+
+
+def test_discrete_calculator_chart_highlights_the_region_and_names_it():
+    result = calculator.calculate("binomial", "between", n=10, p=0.5, a=2, b=4)
+    fig = plots.plot_calculator(result)
+    try:
+        ax = fig.axes[0]
+        highlighted = [p for p in ax.patches if p.get_facecolor()[:3] == to_rgb(plots.STATE_COLORS["E"])]
+        assert len(highlighted) == 3  # k = 2, 3, 4
+        assert any("P(2 ≤ X ≤ 4)" in text for text in _legend_texts(fig))
+        assert result.event in ax.get_title()
+    finally:
+        plt.close(fig)
+
+
+def test_discrete_calculator_chart_open_ended_region_reaches_the_last_bar():
+    result = calculator.calculate("poisson", "at_least", rate=3.0, k=6)
+    fig = plots.plot_calculator(result)
+    try:
+        highlighted = [p for p in fig.axes[0].patches
+                       if p.get_facecolor()[:3] == to_rgb(plots.STATE_COLORS["E"])]
+        assert len(highlighted) == len([x for x in result.chart_x if x >= 6])
+    finally:
+        plt.close(fig)
+
+
+def test_continuous_calculator_chart_shades_the_region_and_names_it():
+    result = calculator.calculate("exponential", "between", rate=0.5, a=1.0, b=3.0)
+    fig = plots.plot_calculator(result)
+    try:
+        ax = fig.axes[0]
+        assert ax.has_data() and len(ax.collections) == 1  # the shaded area
+        assert any("P(1 ≤ T ≤ 3)" in text for text in _legend_texts(fig))
+    finally:
+        plt.close(fig)
+
+
+def test_continuous_calculator_chart_for_the_normal_approximation_and_a_single_point():
+    for result in (calculator.calculate("normal", "at_most", n=100, p=0.5, k=40),
+                   calculator.calculate("exponential", "equal", rate=1.0, k=2.0)):
+        fig = plots.plot_calculator(result)
+        try:
+            assert fig.axes[0].has_data()
+            assert any(result.event in text for text in _legend_texts(fig))
+        finally:
+            plt.close(fig)
 
 
 def test_state_and_period_colors_are_distinct():
