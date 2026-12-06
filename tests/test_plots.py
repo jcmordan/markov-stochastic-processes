@@ -206,6 +206,24 @@ def test_pmf_chart_overrides_set_y_label_ticks_and_bar_labels():
         plt.close(fig)
 
 
+def test_pmf_chart_keeps_its_square_size_and_decimal_axis_by_default():
+    fig = plots.plot_pmf(PI, "PMF")
+    try:
+        assert tuple(fig.get_size_inches()) == pytest.approx(plots.SQUARE)
+        assert "%" not in fig.axes[0].yaxis.get_major_formatter()(0.5, 0)
+    finally:
+        plt.close(fig)
+
+
+def test_pmf_chart_can_be_wide_with_a_percent_axis():
+    fig = plots.plot_pmf(PI, "PMF", size=plots.WIDE, percent_axis=True)
+    try:
+        assert tuple(fig.get_size_inches()) == pytest.approx(plots.WIDE)
+        assert fig.axes[0].yaxis.get_major_formatter()(0.5, 0) == "50%"
+    finally:
+        plt.close(fig)
+
+
 def test_state_and_period_colors_are_distinct():
     colors = list(plots.STATE_COLORS.values()) + list(plots.PERIOD_COLORS.values())
     assert len(set(colors)) == len(colors)

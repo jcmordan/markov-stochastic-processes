@@ -88,7 +88,8 @@ def _vector_text(vector: np.ndarray) -> str:
 
 def _bar_figure(values: np.ndarray, title: str, ylabel: str) -> Figure:
     return plots.plot_pmf(values, title, ylabel=ylabel, tick_labels=[STATE_NAMES[s] for s in STATES],
-                          bar_labels=[percent_text(float(v)) for v in values])
+                          bar_labels=[percent_text(float(v)) for v in values],
+                          size=plots.WIDE, percent_axis=True)  # same shape as the calculator chart
 
 
 # ---------------------------------------------------------------------------

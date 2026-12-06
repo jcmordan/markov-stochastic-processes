@@ -130,6 +130,16 @@ def test_n_month_chart_has_three_coloured_bars_with_words_and_percents():
     assert "unemployed" in title and "12 months" in title and "COVID shock" in title
 
 
+@pytest.mark.parametrize("scenario", [NMONTH, LONG])
+def test_markov_chart_is_wide_like_the_calculator_chart_with_a_percent_axis(scenario):
+    answer = _ask(scenario=scenario)
+    try:
+        assert tuple(answer.figure.get_size_inches()) == pytest.approx(plots.WIDE)
+        assert answer.figure.axes[0].yaxis.get_major_formatter()(0.25, 0) == "25%"
+    finally:
+        plt.close(answer.figure)
+
+
 def test_long_run_headline_gives_the_rate_and_the_shares():
     answer = _ask(scenario=LONG, period="normal")
     shares = markov_app.long_run_shares(P_NORMAL)

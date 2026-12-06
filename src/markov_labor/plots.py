@@ -74,15 +74,19 @@ def _percent_axis(ax: Axes, decimals: int = 0) -> None:
 # ---------------------------------------------------------------------------
 
 def plot_pmf(probabilities: Sequence[float], title: str, *, ylabel: str = "Probability",
-             tick_labels: Sequence[str] | None = None, bar_labels: Sequence[str] | None = None) -> Figure:
+             tick_labels: Sequence[str] | None = None, bar_labels: Sequence[str] | None = None,
+             size: tuple[float, float] = SQUARE, percent_axis: bool = False) -> Figure:
     """Topic 2: bar chart of P(X = E), P(X = U), P(X = N), each bar labeled.
 
     The keyword-only options replace the y label, the x tick texts (default "E\\nEmployed") and the
-    bar texts (default one-decimal percents), for pages that avoid notation.
+    bar texts (default one-decimal percents), for pages that avoid notation. `size` sets the figure
+    size (a wide size fits a full-width web page) and `percent_axis` shows the y axis in percent.
     """
     ticks = tick_labels if tick_labels is not None else [f"{s}\n{STATE_NAMES[s]}" for s in STATES]
     texts = bar_labels if bar_labels is not None else [f"{p:.1%}" for p in probabilities]
-    fig, (ax,) = _new(SQUARE)
+    fig, (ax,) = _new(size)
+    if percent_axis:
+        _percent_axis(ax)
     bars = ax.bar(STATES, probabilities, color=[STATE_COLORS[s] for s in STATES], width=0.6)
     ax.bar_label(bars, labels=list(texts), padding=2)
     ax.set_xticks(range(len(STATES)), list(ticks), fontsize=8)
