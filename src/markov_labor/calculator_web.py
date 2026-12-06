@@ -15,7 +15,10 @@ from dataclasses import dataclass
 from types import ModuleType
 from typing import TYPE_CHECKING, Any, Callable, Mapping
 
+import numpy as np
+
 from markov_labor import calculator_app as app
+from markov_labor import markov_app
 from markov_labor.calculator_app import JOBS, TIME
 
 if TYPE_CHECKING:  # typing only: Gradio is never imported at module load
@@ -42,7 +45,7 @@ SHARE_WARNING = (f"Warning: anyone with the link can use this page while this no
                  f"(the link works for up to {SHARE_HOURS} hours). Share it only with people you trust.")
 
 APP_TITLE = "Probability calculator"
-HEADER = "# Ask a question about jobs; get the chance in one sentence"
+HEADER = "# Ask a question about jobs; get the answer in one sentence"
 SCENARIO_LABEL = "What do you want to know?"
 QUESTION_LABEL = "Your question"
 METHOD_LABEL = "How to estimate it"
@@ -52,7 +55,9 @@ CHART_LABEL = "Chart"
 SHOW_BUTTON = "Show the answer"
 RESET_BUTTON = "Reset to our numbers"
 
-SCENARIO_CHOICES = (("How many workers lose their job next month", JOBS),
+START_SCENARIO = markov_app.SCENARIO_N_MONTHS  # the first screen, and what "Reset" goes back to
+SCENARIO_CHOICES = (*((name, name) for name in markov_app.MARKOV_SCENARIOS),
+                    ("How many workers lose their job next month", JOBS),
                     ("How long until an unemployed person finds work", TIME))
 METHOD_CHOICES: dict[str, tuple[tuple[str, str], ...]] = {
     JOBS: (("Exact (Binomial)", "binomial"), ("Quick estimate (Poisson)", "poisson"),
@@ -74,11 +79,14 @@ INPUT_LABELS: dict[str, dict[str, str]] = {
            "k": "Month", "a": "From month", "b": "To month"},
 }
 INPUT_NAMES = ("workers", "chance", "k", "a", "b")
+EXTRA_NAMES = ("question", "status", "months", "period", "advanced")  # the other parts that show or hide
 
 PAGE_TEXTS: tuple[str, ...] = (
     APP_TITLE, HEADER, SCENARIO_LABEL, QUESTION_LABEL, METHOD_LABEL, ADVANCED_LABEL, MATH_LABEL, CHART_LABEL,
     SHOW_BUTTON, RESET_BUTTON, HEADLESS_MESSAGE, GRADIO_MISSING_BUILD, GRADIO_MISSING_LAUNCH, BUILT_MESSAGE,
     SHARE_FAILED, SHARE_WARNING, PIP_TIMEOUT_MESSAGE,
+    markov_app.STATUS_LABEL, markov_app.MONTHS_LABEL, markov_app.PERIOD_LABEL,
+    *(label for label, _key in markov_app.STATUS_CHOICES + markov_app.PERIOD_CHOICES),
     *(label for label, _key in SCENARIO_CHOICES),
     *(label for choices in (*METHOD_CHOICES.values(), *QUESTION_CHOICES.values()) for label, _key in choices),
     *(label for labels in INPUT_LABELS.values() for label in labels.values()),
@@ -90,6 +98,16 @@ APP_CSS = """
 """
 
 
+@dataclass(frozen=True, eq=False)
+class MarkovDefaults:
+    """The two fitted matrices and the starting inputs of the Markov questions (matrices in, never data)."""
+
+    matrices: Mapping[str, np.ndarray]  # period key ("normal", "covid") -> 3x3 transition matrix
+    status: str = "E"
+    months: int = markov_app.DEFAULT_MARKOV_MONTHS
+    period: str = "normal"
+
+
 @dataclass(frozen=True)
 class AppDefaults:
     """The project numbers the page starts with (the notebook passes them in)."""
@@ -99,6 +117,7 @@ class AppDefaults:
     at_least: int
     exit_pct: float  # percent chance of finding work each month
     months: int = DEFAULT_MONTHS
+    markov: MarkovDefaults | None = None
 
 
 @dataclass(frozen=True)
@@ -129,8 +148,23 @@ def scenario_values(defaults: AppDefaults, scenario: str) -> ScenarioValues:
 
 def visible_inputs(scenario: str, question: str) -> dict[str, bool]:
     """Which inputs apply to the chosen scenario and question (the others are hidden, not greyed out)."""
+    if scenario in markov_app.MARKOV_SCENARIOS:
+        return dict.fromkeys(INPUT_NAMES, False)
     between = question == "between"
     return {"workers": scenario == JOBS, "chance": True, "k": not between, "a": between, "b": between}
+
+
+def page_visibility(scenario: str, question: str) -> dict[str, bool]:
+    """Which inputs show for the scenario: the five number boxes plus question, status, months, rules, method."""
+    markov = scenario in markov_app.MARKOV_SCENARIOS
+    n_months = scenario == markov_app.SCENARIO_N_MONTHS
+    return {**visible_inputs(scenario, question), "question": not markov, "status": n_months,
+            "months": n_months, "period": markov, "advanced": not markov}
+
+
+def markov_of(defaults: AppDefaults) -> MarkovDefaults:
+    """The Markov starting inputs; with none given the page still opens and says the matrices are missing."""
+    return defaults.markov if defaults.markov is not None else MarkovDefaults({})
 
 
 # ---------------------------------------------------------------------------
@@ -154,29 +188,41 @@ def close_previous_figure(previous: Figure | None) -> None:
         plt.close(previous)
 
 
-def _input_updates(scenario: str, question: str) -> tuple[dict[str, Any], ...]:
+def _page_updates(scenario: str, question: str) -> tuple[dict[str, Any], ...]:
+    """Show or hide every input for the scenario (hidden, not greyed out); the number boxes also get labels."""
     gr = import_gradio()
-    visible = visible_inputs(scenario, question)
-    return tuple(gr.update(visible=visible[name], label=INPUT_LABELS[scenario][name]) for name in INPUT_NAMES)
+    visible = page_visibility(scenario, question)
+    labels = INPUT_LABELS.get(scenario, {})
+    numbers = tuple(gr.update(visible=visible[name], **({"label": labels[name]} if name in labels else {}))
+                    for name in INPUT_NAMES)
+    return numbers + tuple(gr.update(visible=visible[name]) for name in EXTRA_NAMES)
 
 
 def show_answer(scenario: str, method: str, question: str, workers: float | None, chance: float | None,
-                k: float | None, a: float | None, b: float | None, previous: Figure | None = None,
+                k: float | None, a: float | None, b: float | None, status: str | None, months: float | None,
+                period: str | None, previous: Figure | None = None, *,
+                matrices: Mapping[str, np.ndarray] | None = None,
                 ) -> tuple[str, str, Figure | None, *tuple[dict[str, Any], ...], Figure | None]:
-    """Event handler: headline, math, chart, the five number-box updates, then the chart again.
+    """Event handler: headline, math, chart, ten visibility updates (five number boxes, question, status,
+    months, rules, method), then the chart again.
 
     `previous` is the visitor's own last chart (kept in a per-visitor `gr.State`); it is closed here so
     charts do not pile up. The last item goes back into that state.
     """
     close_previous_figure(previous)
-    result = app.answer(scenario, method, question, workers, chance, k, a, b)
-    shown_scenario = scenario if scenario in app.SCENARIOS else JOBS
-    return (result.headline, result.math, result.figure, *_input_updates(shown_scenario, question), result.figure)
+    if scenario in markov_app.MARKOV_SCENARIOS:
+        result = markov_app.answer_markov(scenario, status, months, period, matrices)
+    else:
+        result = app.answer(scenario, method, question, workers, chance, k, a, b)
+    shown = scenario if scenario in (*app.SCENARIOS, *markov_app.MARKOV_SCENARIOS) else JOBS
+    return (result.headline, result.math, result.figure, *_page_updates(shown, question), result.figure)
 
 
 def scenario_updates(defaults: AppDefaults, scenario: str) -> tuple[dict[str, Any], ...]:
     """Updates for method, question and the five number boxes when a scenario is chosen."""
     gr = import_gradio()
+    if scenario in markov_app.MARKOV_SCENARIOS:  # the Markov inputs keep their values; the page just hides the rest
+        return (gr.update(),) * (2 + len(INPUT_NAMES))
     v = scenario_values(defaults, scenario)
     return (gr.update(choices=list(v.method_choices), value=v.method),
             gr.update(choices=list(v.question_choices), value=v.question),
@@ -184,9 +230,11 @@ def scenario_updates(defaults: AppDefaults, scenario: str) -> tuple[dict[str, An
 
 
 def reset_inputs(defaults: AppDefaults) -> tuple[dict[str, Any], ...]:
-    """Updates for scenario, method, question and the number boxes: every input back to the project numbers."""
+    """Updates for scenario, method, question, the number boxes, status, months and rules: the first screen."""
     gr = import_gradio()
-    return (gr.update(value=JOBS), *scenario_updates(defaults, JOBS))
+    mk = markov_of(defaults)
+    return (gr.update(value=START_SCENARIO), *scenario_updates(defaults, JOBS),
+            *(gr.update(value=value) for value in (mk.status, mk.months, mk.period)))
 
 
 # ---------------------------------------------------------------------------
@@ -204,55 +252,72 @@ def launch_options() -> dict[str, Any]:
 def build_app(defaults: AppDefaults) -> gr.Blocks:
     """Build the page and return the `gr.Blocks` (nothing is started). Raises ImportError without Gradio."""
     gr = import_gradio()
-    start = scenario_values(defaults, JOBS)
     with gr.Blocks(title=APP_TITLE, analytics_enabled=False) as demo:
         gr.Markdown(HEADER)
         with gr.Row():
             with gr.Column(scale=1):
-                scenario = gr.Radio(list(SCENARIO_CHOICES), value=JOBS, label=SCENARIO_LABEL)
-                question = gr.Dropdown(list(start.question_choices), value=start.question, label=QUESTION_LABEL)
-                labels = INPUT_LABELS[JOBS]
-                workers = gr.Number(value=start.workers, label=labels["workers"])
-                chance = gr.Number(value=start.chance, label=labels["chance"])
-                k = gr.Number(value=start.k, label=labels["k"])
-                a = gr.Number(value=start.a, label=labels["a"], visible=False)
-                b = gr.Number(value=start.b, label=labels["b"], visible=False)
-                with gr.Accordion(ADVANCED_LABEL, open=False):
-                    method = gr.Radio(list(start.method_choices), value=start.method, label=METHOD_LABEL)
-                show_button = gr.Button(SHOW_BUTTON, variant="primary")
-                reset_button = gr.Button(RESET_BUTTON, variant="secondary")
+                inputs, advanced, buttons = _inputs_column(defaults)
             with gr.Column(scale=2, elem_classes=["results-column"]):
                 headline = gr.Markdown(elem_classes=["headline"])
                 with gr.Accordion(MATH_LABEL, open=False):
                     math = gr.Markdown()
         plot = gr.Plot(label=CHART_LABEL)
         last_figure = gr.State(None)  # per visitor: the chart to close when the next answer replaces it
-        _wire(demo, defaults, (scenario, method, question, workers, chance, k, a, b), (headline, math, plot),
-              (show_button, reset_button), last_figure)
+        _wire(demo, defaults, inputs, advanced, (headline, math, plot), buttons, last_figure)
     return demo
 
 
-def _wire(demo: gr.Blocks, defaults: AppDefaults, inputs: tuple[gr.components.Component, ...],
+def _inputs_column(defaults: AppDefaults) -> tuple[dict[str, Any], Any, tuple[Any, Any]]:
+    """The left column: scenario, Markov inputs, distribution inputs, the method accordion and the buttons.
+
+    Returns every input by name (scenario, status, months, period, question, workers..b, method), the
+    advanced accordion and the two buttons. What shows at the start follows `page_visibility`.
+    """
+    gr = import_gradio()
+    start, mk = scenario_values(defaults, JOBS), markov_of(defaults)
+    shows = page_visibility(START_SCENARIO, start.question)
+    labels = INPUT_LABELS[JOBS]
+    c: dict[str, Any] = {"scenario": gr.Radio(list(SCENARIO_CHOICES), value=START_SCENARIO, label=SCENARIO_LABEL)}
+    c["status"] = gr.Dropdown(list(markov_app.STATUS_CHOICES), value=mk.status, label=markov_app.STATUS_LABEL,
+                              visible=shows["status"])
+    c["months"] = gr.Number(value=mk.months, label=markov_app.MONTHS_LABEL, visible=shows["months"])
+    c["period"] = gr.Radio(list(markov_app.PERIOD_CHOICES), value=mk.period, label=markov_app.PERIOD_LABEL,
+                           visible=shows["period"])
+    c["question"] = gr.Dropdown(list(start.question_choices), value=start.question, label=QUESTION_LABEL,
+                                visible=shows["question"])
+    for name, value in zip(INPUT_NAMES, (start.workers, start.chance, start.k, start.a, start.b)):
+        c[name] = gr.Number(value=value, label=labels[name], visible=shows[name])
+    with gr.Accordion(ADVANCED_LABEL, open=False, visible=shows["advanced"]) as advanced:
+        c["method"] = gr.Radio(list(start.method_choices), value=start.method, label=METHOD_LABEL)
+    buttons = (gr.Button(SHOW_BUTTON, variant="primary"), gr.Button(RESET_BUTTON, variant="secondary"))
+    return c, advanced, buttons
+
+
+def _wire(demo: gr.Blocks, defaults: AppDefaults, c: dict[str, Any], advanced: Any,
           answers: tuple[gr.components.Component, ...], buttons: tuple[gr.Button, gr.Button],
           last_figure: gr.State) -> None:
     """Connect every event to the same safe handler (no event writes a file or calls `record`/`save`)."""
-    scenario, method, question, *numbers = inputs
-    show_button, reset_button = buttons
-    shown = [*answers, *numbers, last_figure]
-    show = {"fn": show_answer, "inputs": [*inputs, last_figure], "outputs": shown, "api_name": False}
-    scenario.input(lambda s: scenario_updates(defaults, s), scenario, [method, question, *numbers],
-                   api_name=False).then(**show)
+    matrices = markov_of(defaults).matrices
+    numbers = [c[name] for name in INPUT_NAMES]
+    inputs = [c[name] for name in ("scenario", "method", "question", *INPUT_NAMES, "status", "months", "period")]
+    outputs = [*answers, *numbers, *(advanced if name == "advanced" else c[name] for name in EXTRA_NAMES),
+               last_figure]
+    show = {"fn": lambda *values: show_answer(*values, matrices=matrices), "inputs": [*inputs, last_figure],
+            "outputs": outputs, "api_name": False}
+    c["scenario"].input(lambda s: scenario_updates(defaults, s), c["scenario"],
+                        [c["method"], c["question"], *numbers], api_name=False).then(**show)
     reset = {"fn": lambda: reset_inputs(defaults), "inputs": None, "api_name": False,
-             "outputs": [scenario, method, question, *numbers]}
+             "outputs": [c["scenario"], c["method"], c["question"], *numbers,
+                         c["status"], c["months"], c["period"]]}
     demo.load(**show)
     # `.input` (not `.change`): it fires only when the visitor edits, so Reset and a scenario switch,
     # which set values from code, do not run the handler a second time.
-    for control in (question, method):
+    for control in (c["question"], c["method"], c["status"], c["period"]):
         control.input(**show)
-    for number in numbers:
+    for number in (*numbers, c["months"]):
         number.submit(**show)
-    show_button.click(**show)
-    reset_button.click(**reset).then(**show)
+    buttons[0].click(**show)
+    buttons[1].click(**reset).then(**show)
 
 
 # ---------------------------------------------------------------------------

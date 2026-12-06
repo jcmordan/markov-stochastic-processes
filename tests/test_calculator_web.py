@@ -4,7 +4,10 @@ import os
 import subprocess
 import sys
 
+from types import SimpleNamespace
+
 import matplotlib
+import numpy as np
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
@@ -12,9 +15,29 @@ import pytest  # noqa: E402
 
 from markov_labor import calculator_app as app  # noqa: E402
 from markov_labor import calculator_web as web  # noqa: E402
+from markov_labor import markov_app  # noqa: E402
 
-DEFAULTS = web.AppDefaults(workers=1_000, job_loss_pct=1.41, at_least=20, exit_pct=20.0, months=6)
+P_NORMAL = np.array([[0.90, 0.05, 0.05], [0.30, 0.50, 0.20], [0.10, 0.05, 0.85]])
+P_COVID = np.array([[0.80, 0.15, 0.05], [0.20, 0.60, 0.20], [0.10, 0.10, 0.80]])
+MARKOV = web.MarkovDefaults({"normal": P_NORMAL, "covid": P_COVID})
+DEFAULTS = web.AppDefaults(workers=1_000, job_loss_pct=1.41, at_least=20, exit_pct=20.0, months=6, markov=MARKOV)
 FORBIDDEN = ("λ", "μ", "σ", "P(", "E[", "Var", "≤", "≥")
+N_MONTHS = markov_app.SCENARIO_N_MONTHS
+LONG_RUN = markov_app.SCENARIO_LONG_RUN
+DISTRIBUTION_ARGS = ("binomial", "at_least", 1000, 1.41, 20, 10, 20)  # method, question, workers ... b
+
+
+@pytest.fixture()
+def fake_gr(monkeypatch):
+    """A stand-in for Gradio: `update` returns its keywords, so handlers run without the real package."""
+    monkeypatch.setattr(web, "import_gradio", lambda: SimpleNamespace(update=lambda **kwargs: kwargs))
+
+
+def _ask(scenario, status="E", months=6, period="normal", previous=None, matrices=MARKOV.matrices):
+    """Call the page handler the way the page does: every input, then the visitor's last chart."""
+    method, question, *numbers = DISTRIBUTION_ARGS
+    return web.show_answer(scenario, method, question, *numbers, status, months, period, previous,
+                           matrices=matrices)
 HEADLESS = "Web app not launched here (headless/offline). Use the calculator above, or run in Colab."
 
 
@@ -327,23 +350,49 @@ def test_the_page_has_its_telemetry_switched_off(gr, demo):
     assert demo.analytics_enabled is False
 
 
+def test_build_app_gets_gradio_only_through_import_gradio(gr, monkeypatch):
+    calls: list[int] = []
+    real = web.import_gradio
+    monkeypatch.setattr(web, "import_gradio", lambda: calls.append(1) or real())
+    assert isinstance(web.build_app(DEFAULTS), gr.Blocks)
+    assert calls
+
+
+def test_the_page_has_the_markov_inputs_with_the_n_month_defaults(gr, demo):
+    by_label = {getattr(b, "label", None): b for b in demo.blocks.values()}
+    status, months, period = (by_label[t] for t in ("Today's status", "Months from now", "Which rules?"))
+    assert (status.value, months.value, period.value) == ("E", 6, "normal")
+    assert [key for _label, key in period.choices] == ["normal", "covid"]
+    scenario = by_label[web.SCENARIO_LABEL]
+    assert scenario.value == N_MONTHS and len(scenario.choices) == 4
+    assert by_label["Your question"].visible is False and by_label[web.ADVANCED_LABEL].visible is False
+    assert by_label["Number of workers"].visible is False
+
+
+def test_build_app_without_matrices_still_builds(gr):
+    bare = web.AppDefaults(workers=1_000, job_loss_pct=1.41, at_least=20, exit_pct=20.0)
+    assert isinstance(web.build_app(bare), gr.Blocks)
+
+
 def test_show_answer_returns_the_answer_and_the_visibility_of_each_input(gr):
     headline, math, figure, *updates, kept = web.show_answer(
-        app.JOBS, "binomial", "between", 1000, 1.41, 20, 10, 20)
+        app.JOBS, "binomial", "between", 1000, 1.41, 20, 10, 20, "E", 6, "normal")
     assert headline.startswith("## About a ") and "Show the math" in math and figure is not None
-    assert [u["visible"] for u in updates] == [True, True, False, True, True]
+    assert [u["visible"] for u in updates[:5]] == [True, True, False, True, True]
+    assert [u["visible"] for u in updates[5:]] == [True, False, False, False, True]  # question ... accordion
     assert kept is figure  # the visitor's own state holds the figure to close next time
     plt.close(figure)
 
 
 def test_show_answer_clears_the_chart_on_bad_input(gr):
-    headline, math, figure, *_ = web.show_answer(app.JOBS, "binomial", "at_least", -1, 1.41, 20, 10, 20)
+    headline, math, figure, *_ = web.show_answer(
+        app.JOBS, "binomial", "at_least", -1, 1.41, 20, 10, 20, "E", 6, "normal")
     assert headline.startswith("Input error: ") and math == "" and figure is None
 
 
 def test_show_answer_closes_only_the_figure_it_replaces(gr):
     previous, someone_elses = plt.figure(), plt.figure()
-    *_, new_figure = web.show_answer(app.JOBS, "binomial", "at_least", 1000, 1.41, 20, 10, 20, previous)
+    *_, new_figure = _ask(app.JOBS, previous=previous)
     try:
         assert not plt.fignum_exists(previous.number)
         assert plt.fignum_exists(someone_elses.number)
@@ -355,6 +404,121 @@ def test_show_answer_closes_only_the_figure_it_replaces(gr):
 
 def test_the_reset_handler_returns_the_project_numbers(gr):
     updates = web.reset_inputs(DEFAULTS)
-    assert updates[0]["value"] == app.JOBS
     assert [u["value"] for u in updates[3:8]] == [1_000, 1.41, 20, 10, 20]
     assert updates[2]["value"] == "at_least"
+
+
+# ---- Markov scenarios: defaults, visibility, reset, dispatch, per-visitor figures ----
+
+def test_the_page_opens_on_the_n_month_question_with_four_scenarios_markov_first():
+    assert web.START_SCENARIO == N_MONTHS
+    assert [key for _label, key in web.SCENARIO_CHOICES] == [N_MONTHS, LONG_RUN, app.JOBS, app.TIME]
+    assert (MARKOV.status, MARKOV.months, MARKOV.period) == ("E", 6, "normal")
+    assert web.MarkovDefaults({}).months == markov_app.DEFAULT_MARKOV_MONTHS
+    assert web.AppDefaults(workers=1, job_loss_pct=1.0, at_least=1, exit_pct=1.0).markov is None
+
+
+def test_the_first_screen_headline_is_a_sentence_and_a_percent(fake_gr):
+    headline, _math, figure, *_ = _ask(web.START_SCENARIO, MARKOV.status, MARKOV.months, MARKOV.period)
+    chance = markov_app.status_chances("E", 6, P_NORMAL)[1]
+    assert headline.startswith(f"## About a {app.percent_text(chance)} chance")
+    assert "If employed today, the chance of being unemployed in 6 months, with normal-years rules." in headline
+    assert figure is not None
+    plt.close(figure)
+
+
+def test_the_header_asks_for_one_sentence():
+    assert web.HEADER == "# Ask a question about jobs; get the answer in one sentence"
+
+
+def test_the_scenario_message_points_at_the_list():
+    assert app.SCENARIO_MESSAGE == "Choose one of the scenarios in the list."
+
+
+@pytest.mark.parametrize("scenario, expected", [
+    (N_MONTHS, {"workers": False, "chance": False, "k": False, "a": False, "b": False, "question": False,
+                "status": True, "months": True, "period": True, "advanced": False}),
+    (LONG_RUN, {"workers": False, "chance": False, "k": False, "a": False, "b": False, "question": False,
+                "status": False, "months": False, "period": True, "advanced": False}),
+    (app.JOBS, {"workers": True, "chance": True, "k": True, "a": False, "b": False, "question": True,
+                "status": False, "months": False, "period": False, "advanced": True}),
+    (app.TIME, {"workers": False, "chance": True, "k": True, "a": False, "b": False, "question": True,
+                "status": False, "months": False, "period": False, "advanced": True}),
+])
+def test_each_scenario_shows_only_its_own_inputs(scenario, expected):
+    assert web.page_visibility(scenario, "at_least") == expected
+
+
+def test_a_markov_answer_hides_the_distribution_inputs_and_shows_its_own(fake_gr):
+    headline, math, figure, *updates, kept = _ask(N_MONTHS)
+    numbers, extras = updates[:5], dict(zip(("question", "status", "months", "period", "advanced"), updates[5:]))
+    assert [u["visible"] for u in numbers] == [False] * 5
+    assert {name: u["visible"] for name, u in extras.items()} == {
+        "question": False, "status": True, "months": True, "period": True, "advanced": False}
+    assert kept is figure
+    plt.close(figure)
+
+
+def test_switching_to_a_markov_scenario_leaves_the_distribution_inputs_alone(fake_gr):
+    assert web.scenario_updates(DEFAULTS, N_MONTHS) == ({},) * 7
+    assert web.scenario_updates(DEFAULTS, LONG_RUN) == ({},) * 7
+
+
+def test_switching_back_to_a_distribution_scenario_restores_its_values(fake_gr):
+    method, question, *numbers = web.scenario_updates(DEFAULTS, app.JOBS)
+    assert (method["value"], question["value"]) == ("binomial", "at_least")
+    assert [u["value"] for u in numbers] == [1_000, 1.41, 20, 10, 20]
+
+
+def test_reset_returns_to_the_first_screen(fake_gr):
+    scenario, *rest = web.reset_inputs(DEFAULTS)
+    assert scenario["value"] == N_MONTHS
+    assert [u["value"] for u in rest[2:7]] == [1_000, 1.41, 20, 10, 20]
+    assert [u["value"] for u in rest[7:]] == ["E", 6, "normal"]
+
+
+def test_reset_without_matrices_still_returns_the_markov_defaults(fake_gr):
+    bare = web.AppDefaults(workers=1_000, job_loss_pct=1.41, at_least=20, exit_pct=20.0)
+    assert [u["value"] for u in web.reset_inputs(bare)[8:]] == ["E", markov_app.DEFAULT_MARKOV_MONTHS, "normal"]
+
+
+def test_the_long_run_scenario_answers_with_the_unemployment_rate(fake_gr):
+    headline, _math, figure, *_ = _ask(LONG_RUN, period="covid")
+    assert headline.startswith("## An unemployment rate of about ")
+    plt.close(figure)
+
+
+def test_a_markov_answer_closes_only_the_visitors_previous_figure(fake_gr):
+    previous, someone_elses = plt.figure(), plt.figure()
+    *_, new_figure = _ask(N_MONTHS, previous=previous)
+    try:
+        assert not plt.fignum_exists(previous.number)
+        assert plt.fignum_exists(someone_elses.number)
+        assert plt.fignum_exists(new_figure.number)
+    finally:
+        plt.close(someone_elses)
+        plt.close(new_figure)
+
+
+def test_a_markov_input_error_clears_the_chart_and_the_state_and_closes_the_previous_figure(fake_gr):
+    previous, someone_elses = plt.figure(), plt.figure()
+    headline, math, figure, *_, kept = _ask(N_MONTHS, months=0, previous=previous)
+    try:
+        assert headline == f"Input error: {markov_app.MONTHS_MESSAGE}"
+        assert math == "" and figure is None and kept is None
+        assert not plt.fignum_exists(previous.number)
+        assert plt.fignum_exists(someone_elses.number)
+    finally:
+        plt.close(someone_elses)
+
+
+def test_a_markov_question_without_matrices_gives_one_plain_error(fake_gr):
+    headline, _math, figure, *_ = _ask(N_MONTHS, matrices=None)
+    assert headline == f"Input error: {markov_app.NO_MATRICES_MESSAGE}" and figure is None
+
+
+def test_every_new_label_is_in_the_plain_text_list():
+    new_texts = {markov_app.STATUS_LABEL, markov_app.MONTHS_LABEL, markov_app.PERIOD_LABEL, N_MONTHS, LONG_RUN,
+                 *(label for label, _key in markov_app.STATUS_CHOICES + markov_app.PERIOD_CHOICES)}
+    assert new_texts <= set(web.PAGE_TEXTS)
+    assert [t for t in new_texts if any(token in t for token in FORBIDDEN)] == []

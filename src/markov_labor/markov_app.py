@@ -24,6 +24,10 @@ PERIOD_CHOICES: tuple[tuple[str, str], ...] = (("Normal years", "normal"), ("COV
 _PERIOD_NAMES: dict[str, str] = {key: name for name, key in PERIOD_CHOICES}
 _RULES_WORDS: dict[str, str] = {"normal": "normal-years", "covid": "COVID-shock"}
 
+STATUS_LABEL = "Today's status"
+MONTHS_LABEL = "Months from now"
+PERIOD_LABEL = "Which rules?"
+
 MIN_MONTHS = 1
 MAX_MARKOV_MONTHS = 120  # the same range as the Topic 15 and 19 sliders
 DEFAULT_MARKOV_MONTHS = 6
