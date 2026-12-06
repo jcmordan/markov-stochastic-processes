@@ -1,4 +1,7 @@
 """The Gradio page of the web app: layout, reset, launch rules and the missing-Gradio fallback."""
+import importlib.util
+import os
+import subprocess
 import sys
 
 import matplotlib
@@ -16,9 +19,13 @@ HEADLESS = "Web app not launched here (headless/offline). Use the calculator abo
 
 
 class FakeDemo:
-    """A stand-in for gr.Blocks that records what the launch code does."""
+    """A stand-in for gr.Blocks that records what the launch code does.
 
-    def __init__(self, running=False, share_fails=False):
+    Real Gradio does not raise when the tunnel fails: it returns no share link and the local page stays open
+    (share_fails="no_link"). "raise" models a launch that does raise; the code handles both.
+    """
+
+    def __init__(self, running=False, share_fails=None):
         self.is_running = running
         self.share_fails = share_fails
         self.calls: list[tuple] = []
@@ -28,9 +35,10 @@ class FakeDemo:
 
     def launch(self, **kwargs):
         self.calls.append(("launch", kwargs))
-        if kwargs.get("share") and self.share_fails:
+        if kwargs.get("share") and self.share_fails == "raise":
             raise RuntimeError("no tunnel")
-        return None, "http://127.0.0.1:7860", "https://abc.gradio.live" if kwargs.get("share") else None
+        shared = kwargs.get("share") and self.share_fails is None
+        return None, "http://127.0.0.1:7860", "https://abc.gradio.live" if shared else None
 
 
 @pytest.fixture()
@@ -129,8 +137,15 @@ def test_colab_does_not_close_when_nothing_is_open(said):
     assert [call[0] for call in demo.calls] == ["launch"]
 
 
+def test_colab_keeps_the_local_page_and_says_so_when_gradio_returns_no_share_link(said):
+    demo = FakeDemo(share_fails="no_link")
+    assert _launch(demo, True, {}, said) is True
+    assert [call[1]["share"] for call in demo.calls] == [True]  # the page is already open locally
+    assert said == [web.SHARE_FAILED]
+
+
 def test_colab_falls_back_to_a_local_page_when_sharing_fails(said):
-    demo = FakeDemo(share_fails=True)
+    demo = FakeDemo(share_fails="raise")
     assert _launch(demo, True, {}, said) is True
     assert [call[1]["share"] for call in demo.calls] == [True, False]
     assert all(call[1]["inline"] for call in demo.calls)
@@ -140,6 +155,91 @@ def test_colab_falls_back_to_a_local_page_when_sharing_fails(said):
 def test_no_page_means_one_clear_message_whatever_the_gate_says(said):
     assert _launch(None, True, {}, said) is False
     assert said == [web.GRADIO_MISSING_LAUNCH]
+
+
+# ---- telemetry, pip timeout, figures, one build_app (no Gradio needed) ----
+
+def test_gradio_is_imported_only_after_its_analytics_are_switched_off(monkeypatch):
+    monkeypatch.setenv(web.ANALYTICS_ENV, "placeholder")
+    monkeypatch.delenv(web.ANALYTICS_ENV)
+    seen: list[str | None] = []
+
+    class EmptyLoader:
+        def create_module(self, spec):
+            return None
+
+        def exec_module(self, module):
+            return None
+
+    class Finder:
+        def find_spec(self, name, path=None, target=None):
+            if name != "gradio":
+                return None
+            seen.append(os.environ.get(web.ANALYTICS_ENV))
+            return importlib.util.spec_from_loader(name, EmptyLoader())
+
+    monkeypatch.delitem(sys.modules, "gradio", raising=False)
+    monkeypatch.setattr(sys, "meta_path", [Finder(), *sys.meta_path])
+    try:
+        assert web.import_gradio().__name__ == "gradio"
+    finally:
+        sys.modules.pop("gradio", None)  # never leave the fake behind (monkeypatch restores a real one)
+    assert seen == ["False"]
+
+
+def test_a_telemetry_choice_made_by_the_user_is_kept(monkeypatch):
+    monkeypatch.setenv(web.ANALYTICS_ENV, "True")
+    monkeypatch.setitem(sys.modules, "gradio", sys)  # any module: only the environment is under test
+    web.import_gradio()
+    assert os.environ[web.ANALYTICS_ENV] == "True"
+
+
+def test_the_pip_install_has_a_timeout_and_a_stalled_install_says_so_once(monkeypatch):
+    calls: list[dict] = []
+
+    def stalled(command, **kwargs):
+        calls.append(kwargs)
+        raise subprocess.TimeoutExpired(command, kwargs["timeout"])
+
+    monkeypatch.setattr(web.subprocess, "run", stalled)
+    lines: list[str] = []
+    web.install_gradio(say=lines.append)
+    assert calls[0]["timeout"] == web.PIP_TIMEOUT_SECONDS == 300
+    assert lines == [web.PIP_TIMEOUT_MESSAGE]
+
+
+def test_a_stalled_pip_install_in_colab_ends_with_the_missing_gradio_message(monkeypatch):
+    def stalled(command, **kwargs):
+        raise subprocess.TimeoutExpired(command, kwargs["timeout"])
+
+    monkeypatch.setattr(web.subprocess, "run", stalled)
+    monkeypatch.setitem(sys.modules, "gradio", None)
+    lines: list[str] = []
+    assert web.build_or_explain(DEFAULTS, True, say=lines.append) is None
+    assert lines == [web.PIP_TIMEOUT_MESSAGE, web.GRADIO_MISSING_BUILD]
+
+
+def test_only_the_figure_a_visitor_replaced_is_closed():
+    mine, other = plt.figure(), plt.figure()
+    try:
+        web.close_previous_figure(mine)
+        assert not plt.fignum_exists(mine.number)
+        assert plt.fignum_exists(other.number)
+    finally:
+        plt.close(other)
+
+
+def test_closing_nothing_is_fine():
+    web.close_previous_figure(None)
+
+
+def test_the_page_has_one_public_build_entry_and_the_defaults_have_named_values():
+    assert not hasattr(app, "build_app")
+    defaults = web.AppDefaults(workers=1_000, job_loss_pct=1.41, at_least=20, exit_pct=20.0)
+    assert defaults.months == web.DEFAULT_MONTHS
+    values = web.scenario_values(defaults, app.TIME)
+    assert (values.a, values.b) == (web.TIME_FROM, web.DEFAULT_MONTHS)
+    assert web.scenario_values(defaults, app.JOBS).a == web.JOBS_FROM
 
 
 # ---- Gradio missing ----
@@ -219,16 +319,38 @@ def test_launch_options_carry_the_theme_and_hide_the_api_page(gr):
     assert "min-height" in options["css"]
 
 
+def test_launch_turns_monitoring_off_so_the_share_link_shows_no_usage_statistics(gr):
+    assert web.launch_options()["enable_monitoring"] is False
+
+
+def test_the_page_has_its_telemetry_switched_off(gr, demo):
+    assert demo.analytics_enabled is False
+
+
 def test_show_answer_returns_the_answer_and_the_visibility_of_each_input(gr):
-    headline, math, figure, *updates = web.show_answer(app.JOBS, "binomial", "between", 1000, 1.41, 20, 10, 20)
+    headline, math, figure, *updates, kept = web.show_answer(
+        app.JOBS, "binomial", "between", 1000, 1.41, 20, 10, 20)
     assert headline.startswith("## About a ") and "Show the math" in math and figure is not None
     assert [u["visible"] for u in updates] == [True, True, False, True, True]
+    assert kept is figure  # the visitor's own state holds the figure to close next time
     plt.close(figure)
 
 
 def test_show_answer_clears_the_chart_on_bad_input(gr):
     headline, math, figure, *_ = web.show_answer(app.JOBS, "binomial", "at_least", -1, 1.41, 20, 10, 20)
     assert headline.startswith("Input error: ") and math == "" and figure is None
+
+
+def test_show_answer_closes_only_the_figure_it_replaces(gr):
+    previous, someone_elses = plt.figure(), plt.figure()
+    *_, new_figure = web.show_answer(app.JOBS, "binomial", "at_least", 1000, 1.41, 20, 10, 20, previous)
+    try:
+        assert not plt.fignum_exists(previous.number)
+        assert plt.fignum_exists(someone_elses.number)
+        assert plt.fignum_exists(new_figure.number)
+    finally:
+        plt.close(someone_elses)
+        plt.close(new_figure)
 
 
 def test_the_reset_handler_returns_the_project_numbers(gr):

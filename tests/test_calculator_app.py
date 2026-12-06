@@ -184,11 +184,13 @@ def test_one_exact_instant_in_continuous_time_is_practically_zero():
     ({"chance_pct": None}, "The monthly chance of losing the job must be between 0% and 100%."),
     ({"chance_pct": -1}, "The monthly chance of losing the job must be between 0% and 100%."),
     ({"chance_pct": 101}, "The monthly chance of losing the job must be between 0% and 100%."),
-    ({"k": None}, "The number of job losses must be a whole number of 0 or more."),
-    ({"k": -2}, "The number of job losses must be a whole number of 0 or more."),
-    ({"k": 2.5}, "The number of job losses must be a whole number of 0 or more."),
+    ({"k": None}, "The number of job losses must be a whole number from 0 to 100,000."),
+    ({"k": -2}, "The number of job losses must be a whole number from 0 to 100,000."),
+    ({"k": 2.5}, "The number of job losses must be a whole number from 0 to 100,000."),
+    ({"k": 1e300}, "The number of job losses must be a whole number from 0 to 100,000."),
     ({"question": "between", "a": 30, "b": 10}, "\"From\" must not be larger than \"to\"."),
-    ({"question": "between", "a": None}, "\"From\" must be a whole number of 0 or more."),
+    ({"question": "between", "a": None}, "\"From\" must be a whole number from 0 to 100,000."),
+    ({"question": "between", "a": 0, "b": 1e15}, "\"To\" must be a whole number from 0 to 100,000."),
     ({"method": "poisson", "workers": 100_000, "chance_pct": 50},
      "Too many expected job losses for the quick estimate; use Exact."),
     ({"method": "poisson", "chance_pct": 0},
@@ -208,10 +210,18 @@ def test_bad_numbers_give_one_plain_input_error_and_no_chart(overrides, text):
     ({"chance_pct": 0}, "The monthly chance of finding work must be above 0% and at most 100%."),
     ({"chance_pct": 101}, "The monthly chance of finding work must be above 0% and at most 100%."),
     ({"method": "exponential", "chance_pct": 100}, "The monthly chance of finding work must be less than 100% for continuous time."),
-    ({"k": 0}, "The month must be a whole number of 1 or more."),
-    ({"k": 1.5}, "The month must be a whole number of 1 or more."),
-    ({"method": "exponential", "k": -1}, "The number of months must be 0 or more."),
-    ({"method": "exponential", "chance_pct": 1e-12}, "That monthly chance is too small for continuous time."),
+    ({"k": 0}, "The month must be a whole number from 1 to 1,200."),
+    ({"k": 1.5}, "The month must be a whole number from 1 to 1,200."),
+    ({"k": 1e300}, "The month must be a whole number from 1 to 1,200."),
+    ({"k": 1201}, "The month must be a whole number from 1 to 1,200."),
+    ({"question": "between", "a": 1, "b": 1e15}, "\"To\" must be a whole number from 1 to 1,200."),
+    ({"method": "exponential", "k": -1}, "The number of months must be between 0 and 1,200."),
+    ({"method": "exponential", "k": 1e300}, "The number of months must be between 0 and 1,200."),
+    ({"method": "exponential", "question": "between", "a": 0, "b": 1e15},
+     "\"To\" must be between 0 and 1,200."),
+    ({"method": "exponential", "chance_pct": 1e-12}, app.TINY_EXIT_MESSAGE),
+    ({"chance_pct": 1e-300}, app.TINY_EXIT_MESSAGE),
+    ({"chance_pct": 0.00001}, app.TINY_EXIT_MESSAGE),
 ])
 def test_bad_numbers_in_the_time_scenario_give_one_plain_input_error(overrides, text):
     args = {"scenario": app.TIME, "method": "geometric", "question": "at_least", "chance_pct": EXIT_PCT, "k": 6}
@@ -241,3 +251,57 @@ def test_an_unknown_question_is_an_input_error_not_a_crash():
     result = _ask(question="sideways")
     assert result.headline.startswith("Input error: ")
     assert result.figure is None
+
+
+@pytest.mark.parametrize("kwargs", [
+    {"scenario": app.TIME, "method": "geometric", "question": "at_most", "chance_pct": 1e-300, "k": 6},
+    {"scenario": app.TIME, "method": "geometric", "question": "at_least", "chance_pct": 1e-300, "k": 1200},
+    {"scenario": app.TIME, "method": "exponential", "question": "at_most", "chance_pct": 1e-300, "k": 6},
+    {"scenario": app.TIME, "method": "geometric", "question": "between", "chance_pct": 20, "a": 1, "b": 1e15},
+    {"scenario": app.JOBS, "method": "poisson", "question": "at_least", "k": 1e300},
+    {"scenario": app.JOBS, "method": "normal", "question": "between", "a": 0, "b": 1e15},
+    {"scenario": app.JOBS, "method": "binomial", "question": "equal", "k": 1e300},
+])
+def test_extreme_numbers_never_raise_and_give_an_input_error_or_a_valid_answer(kwargs):
+    result = _ask(**kwargs)
+    try:
+        if result.figure is None:
+            assert result.headline.startswith("Input error: ") and "\n" not in result.headline
+        else:
+            assert result.headline.startswith("## ")
+    finally:
+        if result.figure is not None:
+            plt.close(result.figure)
+
+
+@pytest.mark.parametrize("error", [OverflowError("Python int too large to convert to C long"),
+                                   ZeroDivisionError("float division by zero")])
+def test_an_overflow_inside_the_calculator_becomes_a_plain_input_error(monkeypatch, error):
+    def overflow(_question):
+        raise error
+
+    monkeypatch.setattr(app, "_calculate", overflow)
+    result = _ask()
+    assert result.headline == f"Input error: {app.TOO_EXTREME_MESSAGE}"
+    assert "OverflowError" not in result.headline and "C long" not in result.headline
+    assert result.math == "" and result.figure is None
+
+
+@pytest.mark.parametrize("scenario, method", [(app.JOBS, "normal"), (app.TIME, "exponential")])
+def test_density_charts_do_not_call_the_curve_height_a_chance(scenario, method):
+    result = _ask_case(scenario, method, "at_most")
+    try:
+        ylabel = _figure_texts(result.figure)[2]
+        assert ylabel == app.CURVE_HEIGHT_LABEL
+        assert ylabel != "Chance" and _is_plain(ylabel)
+    finally:
+        plt.close(result.figure)
+
+
+@pytest.mark.parametrize("scenario, method", [(app.JOBS, "binomial"), (app.JOBS, "poisson"), (app.TIME, "geometric")])
+def test_bar_charts_keep_chance_on_the_y_axis(scenario, method):
+    result = _ask_case(scenario, method, "at_most")
+    try:
+        assert _figure_texts(result.figure)[2] == "Chance"
+    finally:
+        plt.close(result.figure)

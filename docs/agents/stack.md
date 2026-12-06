@@ -6,7 +6,7 @@ One-time school project (UASD EST-8515, Final Project 1). Keep it light.
 - Language: Python 3.12 (same as Google Colab). Local venv: `.venv/` (created with `python3.12 -m venv .venv`).
 - Libraries: numpy, scipy, pandas, matplotlib, ipywidgets. No web framework, no database, no API, no frontend app.
 - Exception (approved 2026-12-06): `gradio==6.32.0` for the optional probability web app (`calculator_web.py`); it is imported lazily and the notebook runs without it.
-- Package: `src/markov_labor/` (modules: data, linalg, markov, random_vars, simulation, plots).
+- Package: `src/markov_labor/` (modules: data, linalg, markov, random_vars, simulation, plots, calculator, calculator_app, calculator_web).
 - Demo: `demo.ipynb` (Google Colab; first cell clones the repo and adds `src/` to the path).
 
 ## Commands

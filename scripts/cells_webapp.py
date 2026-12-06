@@ -15,7 +15,7 @@ BUILD_CODE = r"""
 from markov_labor import calculator_web
 
 WEB_DEFAULTS = calculator_web.AppDefaults(
-    workers=WORKERS, job_loss_pct=Q_JOB_LOSS * 100, at_least=AT_LEAST, exit_pct=P_EXIT * 100, months=6)
+    workers=WORKERS, job_loss_pct=Q_JOB_LOSS * 100, at_least=AT_LEAST, exit_pct=P_EXIT * 100)
 web_demo = calculator_web.build_or_explain(WEB_DEFAULTS, IN_COLAB)
 """
 

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import Any, NamedTuple
+from typing import NamedTuple
 
 from matplotlib.figure import Figure
 
@@ -41,9 +41,18 @@ TOO_SMALL_MESSAGE = "That monthly chance is too small for continuous time."
 FROM_TO_MESSAGE = '"From" must not be larger than "to".'
 QUESTION_MESSAGE = "Choose one of the questions in the list."
 SCENARIO_MESSAGE = "Choose one of the two scenarios."
-JOB_POINT_MESSAGE = "The number of job losses must be a whole number of 0 or more."
-MONTH_POINT_MESSAGE = "The month must be a whole number of 1 or more."
-TIME_POINT_MESSAGE = "The number of months must be 0 or more."
+MAX_MONTHS = 1_200  # 100 years: far beyond any real wait, and keeps the chart range finite
+JOB_RANGE = f"a whole number from 0 to {calc.MAX_TRIALS:,}"
+MONTH_RANGE = f"a whole number from 1 to {MAX_MONTHS:,}"
+TIME_RANGE = f"between 0 and {MAX_MONTHS:,}"
+JOB_POINT_MESSAGE = f"The number of job losses must be {JOB_RANGE}."
+MONTH_POINT_MESSAGE = f"The month must be {MONTH_RANGE}."
+TIME_POINT_MESSAGE = f"The number of months must be {TIME_RANGE}."
+MIN_EXIT_PERCENT = 1e-4  # smallest monthly chance of finding work that is accepted (a mean wait of 1e6 months)
+TINY_EXIT_MESSAGE = f"The monthly chance of finding work is too small to calculate (use at least {MIN_EXIT_PERCENT}%)."
+TOO_EXTREME_MESSAGE ="That number is too large or too small to calculate."
+CURVE_HEIGHT_LABEL = "Relative likelihood (curve height)"  # a density height is not a chance
+CHANCE_LABEL = "Chance"
 
 # Messages of `calculator` mapped by their start (the subject of the problem) to a plain sentence.
 _PLAIN_ERRORS: tuple[tuple[str, str], ...] = (
@@ -168,7 +177,7 @@ def _figure(q: _Question, result: calc.CalculatorResult) -> Figure:
         title=(f"Out of {_plural(q.workers, 'worker')}: chance of each number of job losses" if jobs
                else "Months until an unemployed person finds work"),
         xlabel="Number of workers who lose their job" if jobs else "Months until finding work",
-        ylabel="Chance",
+        ylabel=CHANCE_LABEL if result.kind == calc.DISCRETE else CURVE_HEIGHT_LABEL,
         region_label=f"{region[0].upper()}{region[1:]} ({_percent(result.probability)})")
 
 
@@ -197,6 +206,8 @@ def _chance(method: str, scenario: str, pct: float | None) -> float:
         raise _InputError(message)
     if scenario == TIME and not 0 < value <= PERCENT:
         raise _InputError(message)
+    if scenario == TIME and value < MIN_EXIT_PERCENT:  # 1 / p^2 would underflow to a division by zero
+        raise _InputError(TINY_EXIT_MESSAGE)
     if method == "poisson" and value == 0:
         raise _InputError(QUICK_CHANCE_MESSAGE)
     if method == "normal" and not 0 < value < PERCENT:
@@ -206,30 +217,32 @@ def _chance(method: str, scenario: str, pct: float | None) -> float:
     return value / PERCENT
 
 
-def _point(q_method: str, scenario: str, value: float | None, label: str) -> float:
-    """One point: k (label '') or the 'from' / 'to' ends of 'between'."""
+def _point_message(label: str, range_text: str, plain: str) -> str:
+    return f'"{label}" must be {range_text}.' if label else plain
+
+
+def _point(method: str, scenario: str, value: float | None, label: str) -> float:
+    """One point: k (label '') or the 'from' / 'to' ends of 'between'. Every point has an upper limit."""
     if scenario == JOBS:
-        message = JOB_POINT_MESSAGE
-        minimum = 0
-    elif q_method == "exponential":
+        message = _point_message(label, JOB_RANGE, JOB_POINT_MESSAGE)
+        return float(_whole(value, message, 0, calc.MAX_TRIALS))
+    if method == "exponential":
         return _continuous_point(value, label)
-    else:
-        message = MONTH_POINT_MESSAGE
-        minimum = 1
-    if label:
-        message = f'"{label}" must be a whole number of {minimum} or more.'
-    return float(_whole(value, message, minimum))
+    message = _point_message(label, MONTH_RANGE, MONTH_POINT_MESSAGE)
+    return float(_whole(value, message, 1, MAX_MONTHS))
 
 
 def _continuous_point(value: float | None, label: str) -> float:
-    message = f'"{label}" must be 0 or more.' if label else TIME_POINT_MESSAGE
+    message = _point_message(label, TIME_RANGE, TIME_POINT_MESSAGE)
     number = _number(value, message)
-    if number < 0:
+    if not 0 <= number <= MAX_MONTHS:
         raise _InputError(message)
     return number
 
 
-def _check(scenario: str, method: str, query: str, workers, chance_pct, k, a, b) -> _Question:
+def _check(scenario: str, method: str, query: str, workers: float | None, chance_pct: float | None,
+           k: float | None, a: float | None, b: float | None) -> _Question:
+    """Check every plain input and return the question with the percent turned into a fraction."""
     if scenario not in SCENARIOS:
         raise _InputError(SCENARIO_MESSAGE)
     if query not in calc.QUERIES:
@@ -273,26 +286,21 @@ def _calculate(q: _Question) -> calc.CalculatorResult:
     return calc.calculate("exponential", q.query, rate=rv.exponential_rate(q.chance), **points)
 
 
-def build_app(defaults: Any) -> Any:
-    """The Gradio page (a `gr.Blocks`, nothing started); see `calculator_web.build_app`. Needs Gradio."""
-    from markov_labor import calculator_web  # lazy: this module must work without Gradio
-
-    return calculator_web.build_app(defaults)
-
-
 def answer(scenario: str, method: str, question: str, workers: float | None, chance_pct: float | None,
            k: float | None, a: float | None, b: float | None) -> AppAnswer:
     """Answer one question in plain words: (headline, math details, chart).
 
     `scenario` is JOBS or TIME; `method` one of METHODS[scenario] (another value uses the scenario's
     default); `question` one of calculator.QUERIES. `chance_pct` is a percent (1.41 means 1.41%).
-    On bad input returns ("Input error: ...", "", None); it never raises ValueError.
+    On bad input returns ("Input error: ...", "", None); it never raises ValueError or OverflowError.
     """
     try:
         q = _check(scenario, method, question, workers, chance_pct, k, a, b)
         result = _calculate(q)
+        return AppAnswer(_headline(q, result.probability), _math_details(q, result), _figure(q, result))
     except _InputError as error:
         return AppAnswer(f"Input error: {error}", "", None)
     except ValueError as error:
         return AppAnswer(f"Input error: {plain_error(str(error))}", "", None)
-    return AppAnswer(_headline(q, result.probability), _math_details(q, result), _figure(q, result))
+    except (OverflowError, ZeroDivisionError):  # last guard: a number so extreme that floats or the chart range break
+        return AppAnswer(f"Input error: {TOO_EXTREME_MESSAGE}", "", None)
