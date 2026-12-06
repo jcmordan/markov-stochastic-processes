@@ -257,6 +257,16 @@ def test_closing_nothing_is_fine():
     web.close_previous_figure(None)
 
 
+@pytest.mark.parametrize("not_a_figure", ["all", 1, "", object()])
+def test_a_value_that_is_not_a_figure_closes_nothing(not_a_figure):
+    other = plt.figure()
+    try:
+        web.close_previous_figure(not_a_figure)
+        assert plt.fignum_exists(other.number)
+    finally:
+        plt.close(other)
+
+
 def test_the_page_has_one_public_build_entry_and_the_defaults_have_named_values():
     assert not hasattr(app, "build_app")
     defaults = web.AppDefaults(workers=1_000, job_loss_pct=1.41, at_least=20, exit_pct=20.0)

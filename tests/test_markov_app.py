@@ -1,7 +1,8 @@
 """Tests for markov_labor.markov_app: pure Markov answers for the probability web app (no Gradio)."""
-import importlib
 import math
+import os
 import re
+import subprocess
 import sys
 
 import matplotlib
@@ -11,7 +12,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pytest  # noqa: E402
 
-from markov_labor import PROB_TOL, STATE_NAMES, STATES, calculator_app, linalg, markov, markov_app, plots  # noqa: E402
+from markov_labor import PROB_TOL, STATE_NAMES, STATES, calculator_app, linalg, markov, markov_app, markov_web, plots  # noqa: E402
 
 P_NORMAL = np.array([[0.95, 0.02, 0.03], [0.25, 0.55, 0.20], [0.05, 0.02, 0.93]])
 P_COVID = np.array([[0.90, 0.06, 0.04], [0.20, 0.50, 0.30], [0.06, 0.04, 0.90]])
@@ -235,15 +236,32 @@ def test_an_unhashable_status_or_scenario_gives_its_plain_message(kwargs, messag
     assert _ask(**kwargs).headline == f"Input error: {message}"
 
 
-def test_every_message_the_module_can_show_is_in_the_plain_language_checked_page_texts():
+EXPECTED_MARKOV_PAGE_TEXTS = (  # written out by hand, so a renamed or new constant cannot hide
+    "Today's status", "Months from now", "Which rules?",
+    "The number of months must be a whole number from 1 to 120.",
+    "Choose today's status from the list.", "Choose Normal years or COVID shock.",
+    "The matrices for this question are not available.", "Chance", "Share of adults",
+    "Normal years", "COVID shock", "Employed", "Unemployed", "Not in the labor force",
+)
+
+
+def test_the_page_texts_include_every_expected_markov_message_and_label():
     from markov_labor import calculator_web
 
-    constants = {name: value for name, value in vars(markov_app).items()
-                 if name.endswith(("_MESSAGE", "_LABEL")) and isinstance(value, str)}
-    constants["SCENARIO_MESSAGE"] = calculator_app.SCENARIO_MESSAGE
-    assert len(constants) >= 8
-    missing = [name for name, value in constants.items() if value not in calculator_web.PAGE_TEXTS]
-    assert missing == []
+    assert [text for text in EXPECTED_MARKOV_PAGE_TEXTS if text not in calculator_web.PAGE_TEXTS] == []
+    assert calculator_app.SCENARIO_MESSAGE in calculator_web.PAGE_TEXTS
+
+
+@pytest.mark.parametrize("kwargs", [
+    {"months": None}, {"months": 0}, {"status": "X"}, {"period": "recovery"}, {"period": None},
+    {"matrices": None}, {"matrices": {}}, {"matrices": {"covid": P_COVID}}, {"scenario": "Roll a die"},
+    {"scenario": LONG, "period": "recovery"}, {"scenario": LONG, "matrices": None}])
+def test_every_error_text_answer_markov_returns_is_in_the_checked_page_texts(kwargs):
+    from markov_labor import calculator_web
+
+    headline = _ask(**kwargs).headline
+    assert headline.startswith("Input error: ")
+    assert headline.removeprefix("Input error: ") in calculator_web.PAGE_TEXTS
 
 
 def test_missing_other_period_skips_the_comparison_line():
@@ -258,11 +276,39 @@ def test_choices_are_plain_words_mapped_to_keys():
     assert markov_app.DEFAULT_MARKOV_MONTHS == 6
 
 
-def test_the_module_loads_and_answers_with_gradio_blocked(monkeypatch):
-    monkeypatch.setitem(sys.modules, "gradio", None)  # any import of gradio now raises ImportError
-    reloaded = importlib.reload(markov_app)
-    assert reloaded.answer_markov(NMONTH, "E", 6, "normal", MATRICES).figure is not None
-    assert reloaded.answer_markov(LONG, "E", 6, "covid", MATRICES).figure is not None
+def test_the_pure_modules_load_and_answer_without_importing_gradio():
+    source_root = os.path.dirname(os.path.dirname(markov_app.__file__))  # the folder that holds markov_labor
+    code = (
+        "import sys, numpy as np\n"
+        "from markov_labor import markov_app, markov_web\n"
+        "P = np.array([[0.95, 0.02, 0.03], [0.25, 0.55, 0.20], [0.05, 0.02, 0.93]])\n"
+        "assert markov_app.answer_markov(markov_app.SCENARIO_N_MONTHS, 'E', 6, 'normal', {'normal': P}).figure\n"
+        "assert markov_app.answer_markov(markov_app.SCENARIO_LONG_RUN, 'E', 6, 'normal', {'normal': P}).figure\n"
+        "assert 'gradio' not in sys.modules\n")
+    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120,
+                          env={**os.environ, "MPLBACKEND": "Agg", "PYTHONPATH": source_root})
+    assert done.returncode == 0, done.stderr
+
+
+def _defaults_with(matrix):
+    return markov_web.MarkovDefaults({"normal": matrix})
+
+
+@pytest.mark.parametrize("bad", [np.ones((2, 2)), np.ones((3, 4)), np.ones(3), np.ones((3, 3, 1)),
+                                 np.full((3, 3), "x"), np.full((3, 3), None, dtype=object),
+                                 np.ones((3, 3), dtype=bool), 5, None])
+def test_a_matrix_that_is_not_three_by_three_numbers_is_refused_when_the_defaults_are_built(bad):
+    with pytest.raises(ValueError, match="3 x 3"):
+        _defaults_with(bad)
+
+
+def test_a_good_matrix_is_kept_as_a_read_only_copy():
+    source = P_NORMAL.copy()
+    kept = _defaults_with(source).matrices["normal"]
+    assert np.array_equal(kept, source) and not kept.flags.writeable
+    source[0, 0] = 0.0
+    assert kept[0, 0] == P_NORMAL[0, 0]
+    assert markov_web.MarkovDefaults({}).matrices == {}
 
 
 def test_public_text_helpers_keep_their_behaviour():

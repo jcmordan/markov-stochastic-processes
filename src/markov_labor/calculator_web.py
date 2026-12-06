@@ -167,7 +167,9 @@ def import_gradio() -> ModuleType:
 
 def close_previous_figure(previous: Figure | None) -> None:
     """Close the one figure this visitor's last answer drew (never another visitor's)."""
-    if previous is not None:
+    from matplotlib.figure import Figure  # plt.close also takes "all" or a number: only a real Figure is closed
+
+    if isinstance(previous, Figure):
         import matplotlib.pyplot as plt
 
         plt.close(previous)
