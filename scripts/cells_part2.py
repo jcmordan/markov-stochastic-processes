@@ -461,5 +461,7 @@ CELLS_PART2 = [
     ("md", T16_MD), ("code", T16_CODE), ("md", T17_MD), ("code", T17_CODE),
     ("md", PART5_MD), ("md", T18_MD), ("code", T18_CODE), ("md", T19_MD), ("code", T19_CODE), ("code", T19B_CODE),
     ("md", T20_MD), ("code", T20_CODE), ("md", HOMOG_MD), ("code", HOMOG_CODE), ("md", SENS_MD), ("code", SENS_CODE),
-    ("md", CHECKS_MD), ("code", CHECKS_CODE), ("md", SUMMARY_MD), ("code", SUMMARY_CODE), ("md", REFS_MD),
+    ("md", CHECKS_MD), ("code", CHECKS_CODE),
 ]
+# The web app section goes between the checks and the summary (see notebook_cells.py).
+CELLS_PART2_END = [("md", SUMMARY_MD), ("code", SUMMARY_CODE), ("md", REFS_MD)]

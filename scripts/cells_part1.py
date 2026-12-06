@@ -55,7 +55,7 @@ TOC = r"""
 3. **Part III – Asymptotics and randomness:** [Topic 13](#t13) · [Topic 12 ★](#t12) · [Topic 11 ★](#t11) · [Monte Carlo error](#mc)
 4. **Part IV – Linear algebra:** [Topic 14](#t14) · [Topic 15](#t15) · [Topic 16](#t16) · [Topic 17](#t17)
 5. **Part V – Markov chains (learn → break → recover):** [Topic 18 ★](#t18) · [Topic 19 ★](#t19) · [Topic 20 ★](#t20) · [Rules over time](#homog) · [Sensitivity](#sens)
-6. [Reproducible checks](#checks) · [Summary ★](#summary) · [References](#refs)
+6. [Reproducible checks](#checks) · [Probability web app ★](#webapp) · [Summary ★](#summary) · [References](#refs)
 
 Words you do not know? See the [glossary](https://github.com/jcmordan/markov-stochastic-processes/blob/main/docs/glossary.md).
 """

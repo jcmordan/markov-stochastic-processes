@@ -57,6 +57,8 @@ one state to another. We use probability to describe and predict these moves.
 | **Poisson distribution** `[Topic 8]` | The number of rare events in a fixed time or group, with an average rate λ. It is close to the Binomial when n is big and q is small (λ = nq). Average = variance = λ. |
 | **Continuity correction** `[Topic 9]` | A half-step fix when a Normal curve (continuous) is used for a count (whole numbers). "X ≥ 20" becomes "X ≥ 19.5", so the curve covers the whole bar of 20. |
 | **Probability calculator** `[Calculator]` | The live panel of the notebook. You pick a distribution and a question, type the numbers, and see the probability, the formula with your numbers and a chart. Nothing is saved from it. |
+| **Probability web app** `[Web app]` | An optional web page at the end of the notebook. It asks plain questions ("how likely is it that 20 or more of 1,000 workers lose their job?") and answers in one sentence and a percent. The math is hidden under "Show the math". Nothing is saved from it. |
+| **Share link** `[Web app]` | A public web address (gradio.live) that opens the probability web app on any phone or computer. Anyone with the link can use it, for up to 72 hours, while the notebook session is running. It only does calculations. |
 
 ---
 
