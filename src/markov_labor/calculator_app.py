@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 from matplotlib.figure import Figure
 
@@ -271,6 +271,13 @@ def _calculate(q: _Question) -> calc.CalculatorResult:
     if q.method == "geometric":
         return calc.calculate("geometric", q.query, p=q.chance, **points)
     return calc.calculate("exponential", q.query, rate=rv.exponential_rate(q.chance), **points)
+
+
+def build_app(defaults: Any) -> Any:
+    """The Gradio page (a `gr.Blocks`, nothing started); see `calculator_web.build_app`. Needs Gradio."""
+    from markov_labor import calculator_web  # lazy: this module must work without Gradio
+
+    return calculator_web.build_app(defaults)
 
 
 def answer(scenario: str, method: str, question: str, workers: float | None, chance_pct: float | None,

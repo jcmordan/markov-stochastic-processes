@@ -11,5 +11,8 @@ nbclient>=0.10,<1
 nbformat>=5.10,<6
 ipykernel>=6.29,<8
 
+# Web app (optional; the notebook runs without it, and Colab installs it in the build cell)
+gradio==6.32.0
+
 # Report builder only (paper PDF needs a LaTeX install with latexmk, e.g. MacTeX or TeX Live)
 python-pptx>=1.0,<2
