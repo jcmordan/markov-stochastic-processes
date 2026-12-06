@@ -120,6 +120,34 @@ def test_continuous_calculator_chart_for_the_normal_approximation_and_a_single_p
             plt.close(fig)
 
 
+def _highlighted(fig) -> list:
+    return [p for p in fig.axes[0].patches if p.get_facecolor()[:3] == to_rgb(plots.STATE_COLORS["E"])]
+
+
+@pytest.mark.parametrize("kwargs", [
+    {"distribution": "binomial", "query": "equal", "n": 100_000, "p": 0.5, "k": 100_000},
+    {"distribution": "geometric", "query": "at_least", "p": 0.5, "k": 10 ** 9},
+])
+def test_thinned_discrete_chart_still_highlights_the_region(kwargs):
+    result = calculator.calculate(**kwargs)
+    fig = plots.plot_calculator(result)
+    try:
+        assert len(_highlighted(fig)) >= 1
+    finally:
+        plt.close(fig)
+
+
+def test_chart_for_a_region_outside_the_support_builds_with_nothing_highlighted():
+    result = calculator.calculate("binomial", "at_least", n=10, p=0.5, k=11)
+    fig = plots.plot_calculator(result)
+    try:
+        assert result.probability == 0.0
+        assert _highlighted(fig) == []
+        assert any(result.event in text for text in _legend_texts(fig))
+    finally:
+        plt.close(fig)
+
+
 def test_state_and_period_colors_are_distinct():
     colors = list(plots.STATE_COLORS.values()) + list(plots.PERIOD_COLORS.values())
     assert len(set(colors)) == len(colors)

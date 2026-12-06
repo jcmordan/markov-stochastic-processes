@@ -2,6 +2,7 @@
 import math
 
 import pytest
+from scipy import stats
 
 from markov_labor import PROB_TOL
 from markov_labor import calculator as calc
@@ -95,6 +96,45 @@ def test_normal_approximation_equal_uses_half_unit_each_side():
     assert result.exact_binomial == pytest.approx(0.0795892, abs=1e-6)
 
 
+def _z(bound: float, n: int, p: float) -> float:
+    """Z for a continuity-corrected bound, from the class formula (independent of the calculator)."""
+    return (bound - n * p) / math.sqrt(n * p * (1 - p))
+
+
+@pytest.mark.parametrize("query, args, z_low, z_high, text", [
+    ("at_most", {"k": 10}, None, _z(10.5, 1000, 0.0141), "Z = (10.5 − 14.10) / 3.73 = -0.97"),
+    ("equal", {"k": 14}, _z(13.5, 1000, 0.0141), _z(14.5, 1000, 0.0141), "Z = (13.5 − 14.10) / 3.73 = -0.16"),
+    ("between", {"a": 10, "b": 20}, _z(9.5, 1000, 0.0141), _z(20.5, 1000, 0.0141),
+     "Z = (20.5 − 14.10) / 3.73 = 1.72"),
+])
+def test_normal_approximation_is_correct_when_the_curve_is_asymmetric(query, args, z_low, z_high, text):
+    result = calc.calculate("normal", query, n=N_PROJECT, p=Q_PROJECT, **args)
+    low = 0.0 if z_low is None else stats.norm.cdf(z_low)
+    assert result.probability == pytest.approx(stats.norm.cdf(z_high) - low, abs=PROB_TOL)
+    assert text in result.formula
+
+
+@pytest.mark.parametrize("n, p, k", [(100, 0.5, 100), (N_PROJECT, Q_PROJECT, 100)])
+def test_normal_upper_tail_keeps_its_digits_far_from_the_mean(n, p, k):
+    z = _z(k - 0.5, n, p)
+    assert z > 9
+    result = calc.calculate("normal", "at_least", n=n, p=p, k=k)
+    assert result.probability > 0
+    assert result.probability == pytest.approx(stats.norm.sf(z), rel=1e-9)
+
+
+def test_normal_equal_and_between_far_in_the_upper_tail_are_not_zero():
+    n, p = N_PROJECT, Q_PROJECT
+    equal = calc.calculate("normal", "equal", n=n, p=p, k=100)
+    assert equal.probability > 0
+    assert equal.probability == pytest.approx(stats.norm.sf(_z(99.5, n, p)) - stats.norm.sf(_z(100.5, n, p)),
+                                              rel=1e-6)
+    between = calc.calculate("normal", "between", n=n, p=p, a=95, b=100)
+    assert between.probability > 0
+    assert between.probability == pytest.approx(stats.norm.sf(_z(94.5, n, p)) - stats.norm.sf(_z(100.5, n, p)),
+                                                rel=1e-6)
+
+
 def test_normal_approximation_warns_when_nq_is_below_five():
     result = calc.calculate("normal", "at_least", n=100, p=0.02, k=3)
     assert result.warning == "Class rule: the Normal approximation is reliable when nq >= 5 and nq' >= 5."
@@ -175,6 +215,20 @@ def test_continuous_charts_cover_the_region():
     assert result.kind == "continuous" and result.chart_x[-1] >= 30
 
 
+@pytest.mark.parametrize("distribution, query, kwargs, points", [
+    ("binomial", "equal", {"n": 100_000, "p": 0.5, "k": 100_000}, (100_000,)),
+    ("binomial", "equal", {"n": 100_000, "p": 0.5, "k": 50_013}, (50_013,)),
+    ("geometric", "at_least", {"p": 0.5, "k": 10 ** 9}, (10 ** 9,)),
+    ("poisson", "between", {"rate": 10_000.0, "a": 10_001, "b": 10_333}, (10_001, 10_333)),
+])
+def test_thinned_chart_always_contains_the_asked_points(distribution, query, kwargs, points):
+    result = calc.calculate(distribution, query, **kwargs)
+    assert len(result.chart_x) <= calc.MAX_CHART_POINTS + len(points)
+    for point in points:
+        assert point in result.chart_x
+    assert any(result.region_low <= x <= result.region_high for x in result.chart_x)
+
+
 # ---------------------------------------------------------------------------
 # Parity with inference.py at project-like inputs
 # ---------------------------------------------------------------------------
@@ -227,6 +281,37 @@ def test_bad_input_raises_the_plain_message(distribution, kwargs, message):
     with pytest.raises(ValueError) as error:
         calc.calculate(distribution, "at_least", **kwargs)
     assert str(error.value) == message
+
+
+def test_exponential_rate_too_small_for_its_variance_gets_a_plain_message():
+    with pytest.raises(ValueError) as error:
+        calc.calculate("exponential", "at_least", rate=1e-200, k=1)
+    assert str(error.value) == "λ must be at least 1e-09 (got 1e-200)."
+
+
+@pytest.mark.parametrize("distribution, kwargs", [
+    ("binomial", {"n": True, "p": 0.5, "k": 1}),
+    ("binomial", {"n": 10, "p": True, "k": 1}),
+    ("binomial", {"n": 10, "p": 0.5, "k": True}),
+    ("binomial", {"n": math.nan, "p": 0.5, "k": 1}),
+    ("binomial", {"n": 10, "p": math.nan, "k": 1}),
+    ("poisson", {"rate": math.nan, "k": 1}),
+    ("poisson", {"rate": 1.0, "k": math.nan}),
+    ("geometric", {"p": math.nan, "k": 1}),
+    ("exponential", {"rate": math.inf, "k": 1.0}),
+    ("exponential", {"rate": 1.0, "k": math.inf}),
+    ("exponential", {"rate": 1.0, "k": math.nan}),
+])
+def test_booleans_and_non_finite_numbers_are_rejected(distribution, kwargs):
+    with pytest.raises(ValueError) as error:
+        calc.calculate(distribution, "at_least", **kwargs)
+    assert "finite number" in str(error.value)
+
+
+def test_between_with_a_equal_to_b_is_the_single_point():
+    between = _binomial("between", a=5, b=5)
+    assert between.probability == pytest.approx(_binomial("equal", k=5).probability, abs=PROB_TOL)
+    assert (between.region_low, between.region_high) == (5, 5)
 
 
 def test_between_needs_a_not_above_b():

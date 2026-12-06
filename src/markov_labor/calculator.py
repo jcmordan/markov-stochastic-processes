@@ -22,6 +22,7 @@ from markov_labor import random_vars as rv
 
 MAX_TRIALS: int = 100_000  # largest n (keeps the chart fast)
 MAX_RATE: float = 10_000.0  # largest Poisson lambda
+MIN_EXPONENTIAL_RATE: float = 1e-9  # below this 1 / lambda^2 overflows (the mean is already 1e9 months)
 CHART_SIGMAS: int = 4  # the chart shows mean +/- 4 standard deviations (and always the region)
 MAX_CHART_POINTS: int = 2_000
 CURVE_POINTS: int = 400
@@ -65,6 +66,8 @@ class CalculatorResult:
 
 @dataclass(frozen=True)
 class _Args:
+    """The raw inputs of one question, before any check (unused ones keep their defaults)."""
+
     n: float
     p: float
     rate: float
@@ -75,7 +78,11 @@ class _Args:
 
 @dataclass(frozen=True)
 class _Model:
-    """A distribution with its parameters fixed (an exact one, not the Normal approximation)."""
+    """A distribution with its parameters fixed (an exact one, not the Normal approximation).
+
+    `rule` writes the "how it is computed" part of the formula text, e.g. the Binomial
+    `C(n, k) × p^k × q^(n − k)`: a function (query, args) -> text, so each distribution owns its wording.
+    """
 
     name: str
     variable: str  # "X" or "T"
@@ -155,7 +162,15 @@ def _exponential_rule(query: str, args: _Args) -> str:
 # Input checks (the only place that raises)
 # ---------------------------------------------------------------------------
 
+def _finite(value: float, name: str) -> float:
+    """Reject booleans (True is not 1 trial) and NaN / infinity before any other check."""
+    if isinstance(value, (bool, np.bool_)) or not math.isfinite(value):
+        raise ValueError(f"{name} must be a finite number (got {value}).")
+    return value
+
+
 def _check_n(n: float) -> int:
+    _finite(n, "n")
     if not (float(n).is_integer() and n >= 1):
         raise ValueError(f"n must be a whole number of at least 1 (got {n}).")
     if n > MAX_TRIALS:
@@ -164,6 +179,7 @@ def _check_n(n: float) -> int:
 
 
 def _check_probability(p: float, open_low: bool) -> float:
+    _finite(p, "p")
     if open_low and not 0 < p <= 1:
         raise ValueError(f"p must be greater than 0 and at most 1 (got {p}).")
     if not open_low and not 0 <= p <= 1:
@@ -171,15 +187,19 @@ def _check_probability(p: float, open_low: bool) -> float:
     return float(p)
 
 
-def _check_rate(rate: float, limit: float | None) -> float:
+def _check_rate(rate: float, limit: float | None, smallest: float = 0.0) -> float:
+    _finite(rate, "λ")
     if not rate > 0:
         raise ValueError(f"λ must be greater than 0 (got {rate}).")
+    if rate < smallest:
+        raise ValueError(f"λ must be at least {smallest:g} (got {rate:g}).")
     if limit is not None and rate > limit:
         raise ValueError(f"λ must be at most {limit:,.0f} (got {rate}).")
     return float(rate)
 
 
 def _check_point(value: float, name: str, kind: str, minimum: int) -> None:
+    _finite(value, name)
     if kind == CONTINUOUS:
         if not value >= 0:
             raise ValueError(f"{name} must be 0 or more (got {value}).")
@@ -233,13 +253,18 @@ def _exact_probability(frozen: Any, query: str, low: float, high: float, step: i
     return _between(frozen, low, high, step)
 
 
-def _normal_probability(query: str, args: _Args, mean: float, sd: float, n: int, p: float) -> float:
-    """Normal curve with the continuity correction (k - 0.5, k + 0.5)."""
-    if query == "at_most":
-        return float(stats.norm.cdf((args.k + inf.CONTINUITY - mean) / sd))
-    low, high = {"equal": (args.k, args.k), "at_least": (args.k, None),
-                 "between": (args.a, args.b)}[query]
-    return inf.normal_approx_binomial(int(low), None if high is None else int(high), n, p).probability
+def _normal_probability(query: str, args: _Args, mean: float, sd: float) -> float:
+    """Normal curve with the continuity correction (k - 0.5, k + 0.5).
+
+    Same Z values as inference.normal_approx_binomial, but a region above the mean subtracts the two
+    upper tails (`sf`), so a far tail keeps its digits instead of becoming 0.
+    """
+    low, high = _bounds(query, args, -math.inf)
+    z_low = (low - inf.CONTINUITY - mean) / sd if query != "at_most" else -math.inf
+    z_high = (high + inf.CONTINUITY - mean) / sd if query != "at_least" else math.inf
+    if z_low >= 0:
+        return max(0.0, float(stats.norm.sf(z_low) - stats.norm.sf(z_high)))
+    return max(0.0, float(stats.norm.cdf(z_high) - stats.norm.cdf(z_low)))
 
 
 # ---------------------------------------------------------------------------
@@ -252,7 +277,8 @@ def _discrete_chart(model: _Model, points: tuple[float, ...]) -> tuple[tuple[flo
     high = min(model.support_max, math.ceil(max(*points, model.mean + CHART_SIGMAS * sd)))
     high = max(high, low)
     step = max(1, math.ceil((high - low + 1) / MAX_CHART_POINTS))
-    x = np.arange(low, high + 1, step)
+    asked = [point for point in points if low <= point <= high]  # thinning must never skip the region
+    x = np.union1d(np.arange(low, high + 1, step), asked)
     return tuple(float(v) for v in x), tuple(float(v) for v in model.frozen.pmf(x))
 
 
@@ -312,7 +338,7 @@ def exponential_variance(rate: float) -> float:
 
 
 def _exponential(query: str, args: _Args) -> CalculatorResult:
-    rate = _check_rate(args.rate, None)
+    rate = _check_rate(args.rate, None, MIN_EXPONENTIAL_RATE)
     model = _Model("exponential", "T", CONTINUOUS, f"Exponential(λ = {rate:.4g}), T in months",
                    stats.expon(scale=1.0 / rate), rv.exponential_mean(rate), exponential_variance(rate),
                    0, math.inf, _exponential_rule)
@@ -341,7 +367,7 @@ def _normal(query: str, args: _Args) -> CalculatorResult:
     _check_query(query, args, DISCRETE, 0)
     mean, variance = inf.binomial_mean(n, p), inf.binomial_variance(n, p)
     sd = math.sqrt(variance)
-    probability = _normal_probability(query, args, mean, sd, n, p)
+    probability = _normal_probability(query, args, mean, sd)
     exact = _binomial(query, args).probability
     event = _event(query, "X", args)
     low, high = _bounds(query, args, -math.inf)

@@ -10,7 +10,7 @@ Every function returns a matplotlib Figure. Save it with exports.save_figure().
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from typing import TYPE_CHECKING, Mapping, Sequence
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -20,6 +20,9 @@ from matplotlib.figure import Figure
 from scipy import stats
 
 from markov_labor import STATE_NAMES, STATES
+
+if TYPE_CHECKING:
+    from markov_labor.calculator import CalculatorResult
 
 # ---------------------------------------------------------------------------
 # Style constants
@@ -298,14 +301,14 @@ def plot_cdfs(curves: Mapping[str, tuple[np.ndarray, np.ndarray, str]], title: s
 
 
 def _calculator_bars(ax: Axes, x: np.ndarray, y: np.ndarray, inside: np.ndarray, label: str) -> None:
-    width = float(x[1] - x[0]) if len(x) > 1 else 1.0
+    width = float(np.median(np.diff(x))) if len(x) > 1 else 1.0  # > 1 when a long range was thinned
     ax.bar(x[~inside], y[~inside], width=0.9 * width, color=STATE_COLORS["U"], label="Other values")
     ax.bar(x[inside], y[inside], width=0.9 * width, color=STATE_COLORS["E"], label=label)
-    ax.set_ylabel("Probability  P(X = k)")
+    ax.set_ylabel("Probability  P(X = k)" if width <= 1 else f"P(X = k), one bar every {width:g} values")
 
 
 def _calculator_curve(ax: Axes, x: np.ndarray, y: np.ndarray, inside: np.ndarray,
-                      result, label: str) -> None:
+                      result: CalculatorResult, label: str) -> None:
     ax.plot(x, y, color=REFERENCE, lw=LINE_WIDTH, label="Density")
     ax.fill_between(x, y, where=inside, interpolate=True, color=STATE_COLORS["E"], alpha=0.55, label=label)
     if result.region_low == result.region_high:  # one point: an area of width 0, so mark the line
@@ -313,7 +316,7 @@ def _calculator_curve(ax: Axes, x: np.ndarray, y: np.ndarray, inside: np.ndarray
     ax.set_ylabel("Density")
 
 
-def plot_calculator(result) -> Figure:
+def plot_calculator(result: CalculatorResult) -> Figure:
     """Probability calculator: PMF bars (discrete) or density curve (continuous), region highlighted.
 
     The region is drawn in a second color AND named in the legend and the title, so color is
