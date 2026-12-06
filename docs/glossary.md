@@ -53,6 +53,10 @@ one state to another. We use probability to describe and predict these moves.
 | **Jensen's inequality** `[Topic 7]` | In general, E[g(X)] ≠ g(E[X]). The average of the function is not the function of the average. |
 | **Geometric distribution** `[Topic 8]` | The number of tries until the first "success". Here: the number of months until an unemployed person leaves unemployment. Average = 1/p. |
 | **Exponential distribution** `[Topic 9]` | The continuous version of the Geometric: waiting time measured exactly, not in whole months. |
+| **Binomial distribution** `[Topic 8]` | The number of "successes" in n tries, when each try has the same chance q. Here: how many of 1,000 workers lose their job in one month. Average = nq, variance = nqq'. |
+| **Poisson distribution** `[Topic 8]` | The number of rare events in a fixed time or group, with an average rate λ. It is close to the Binomial when n is big and q is small (λ = nq). Average = variance = λ. |
+| **Continuity correction** `[Topic 9]` | A half-step fix when a Normal curve (continuous) is used for a count (whole numbers). "X ≥ 20" becomes "X ≥ 19.5", so the curve covers the whole bar of 20. |
+| **Probability calculator** `[Calculator]` | The live panel of the notebook. You pick a distribution and a question, type the numbers, and see the probability, the formula with your numbers and a chart. Nothing is saved from it. |
 
 ---
 

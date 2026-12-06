@@ -51,7 +51,7 @@ TOC = r"""
 
 0. [Setup](#setup) · [The data ★](#data)
 1. **Part I – Random variables:** [Topic 1](#t1) · [Topic 2 ★](#t2) · [Topic 3a ★](#t3a) · [Topic 3b](#t3b) · [Topic 4](#t4)
-2. **Part II – Multivariate, transformations and types:** [Topic 5](#t5) · [Topic 6](#t6) · [Topic 7 ★](#t7) · [Topic 8](#t8) · [Topic 9](#t9) · [Topic 10](#t10)
+2. **Part II – Multivariate, transformations and types:** [Topic 5](#t5) · [Topic 6](#t6) · [Topic 7 ★](#t7) · [Topic 8](#t8) · [Topic 9](#t9) · [Topic 10](#t10) · [Probability calculator ★](#calc)
 3. **Part III – Asymptotics and randomness:** [Topic 13](#t13) · [Topic 12 ★](#t12) · [Topic 11 ★](#t11) · [Monte Carlo error](#mc)
 4. **Part IV – Linear algebra:** [Topic 14](#t14) · [Topic 15](#t15) · [Topic 16](#t16) · [Topic 17](#t17)
 5. **Part V – Markov chains (learn → break → recover):** [Topic 18 ★](#t18) · [Topic 19 ★](#t19) · [Topic 20 ★](#t20) · [Rules over time](#homog) · [Sensitivity](#sens)
